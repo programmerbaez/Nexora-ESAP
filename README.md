@@ -2,27 +2,58 @@
 
 Base de un ERP para empresas industriales alimenticias colombianas. Esta etapa incluye un monolito modular, una portada en español y la infraestructura de arranque. Los directorios de los módulos empresariales están reservados para etapas posteriores.
 
-## Requisitos
+## Distribución por ZIP
 
-- PHP 8.3 o posterior con las extensiones requeridas por Laravel y Composer, además de `pdo_sqlite` para desarrollo y pruebas o `pdo_pgsql` para PostgreSQL.
-- Composer 2 y Node.js 22.12 o posterior con npm.
-- PostgreSQL provisionado para producción. SQLite sirve para desarrollo y demostraciones.
+Genera un archivo de código fuente desde un commit verificado. Extrae el ZIP completo en un directorio con permisos de escritura.
+
+```sh
+git archive --format=zip --prefix=Nexora-ERP/ --output=Nexora-ERP.zip HEAD
+```
+
+El ZIP incluye ambos archivos de bloqueo y los scripts de Windows, macOS y Linux. Cada equipo descarga sus propios paquetes PHP y Node.js durante la instalación. Para la primera instalación necesitas acceso a los registros de Composer y npm o a una caché con los paquetes requeridos.
 
 ## Arranque local con SQLite
 
-Ejecuta estos comandos desde la raíz del repositorio. El primer comando PHP crea los archivos locales solo si hacen falta. Genera la clave únicamente al configurar una instalación nueva.
+Instala PHP CLI 8.3 o posterior de la serie 8, Composer 2 y Node.js 22.12 o posterior con npm. Agrega los tres al `PATH`. PHP necesita `pdo_sqlite`, `mbstring` y las extensiones de Laravel y del archivo de bloqueo. Usa `php --ini` para localizar el archivo de configuración de la CLI si el diagnóstico indica extensiones faltantes.
+
+En macOS y Linux, desde la carpeta extraída:
 
 ```sh
-composer install
-npm ci
-php -r "file_exists('.env') || copy('.env.example', '.env'); file_exists('database/database.sqlite') || touch('database/database.sqlite');"
-php artisan key:generate
-php artisan migrate
-npm run build
-php artisan serve
+sh install.sh
+sh doctor.sh
+sh start.sh
+sh stop.sh
 ```
 
-Abre [Nexora ERP](http://127.0.0.1:8000). La ruta `/up` responde con JSON y permite comprobar que el proceso HTTP está disponible. Para desarrollo con recarga, ejecuta `npm run dev` en otra terminal mientras Artisan está en ejecución.
+En Windows, desde PowerShell en la carpeta extraída:
+
+```powershell
+.\install.ps1
+.\doctor.ps1
+.\start.ps1
+.\stop.ps1
+```
+
+Abre [Nexora ERP](http://127.0.0.1:8000). Si el puerto está ocupado, agrega `--port 8010` a `start` y a `doctor`. El servidor escucha en la interfaz local. El proceso HTTP y el trabajador de cola SQLite siguen activos al cerrar la terminal. Ejecuta `stop` antes de instalar de nuevo o cambiar de puerto. El registro del supervisor está en `storage/logs/nexora-servicios.log`.
+
+El instalador copia `.env.example` cuando falta `.env` y genera una clave cuando `APP_KEY` está vacía o ausente. Crea `database/database.sqlite` si hace falta, aplica las migraciones pendientes y ejecuta el seeder de demostración, actualmente sin datos empresariales. Si configuraste otro archivo SQLite, debes crearlo y migrarlo de forma explícita. Los scripts respetan la clave y los datos existentes. La demostración usa almacenamiento local y SQLite para la cola, la caché y las sesiones.
+
+`doctor` comprueba versiones, extensiones, archivos de bloqueo, dependencias, clave, configuración efectiva de Laravel, permisos, conexión SQLite, esquema, migraciones y compilación frontend. Con Nexora detenido comprueba el puerto. Con Nexora iniciado también comprueba `/` y `/up`. Si un cierre abrupto interrumpe una operación y deja `storage/framework/nexora-operacion`, comprueba que la operación haya terminado antes de retirar el directorio vacío y reintentar.
+
+Para desarrollo con recarga de Vite, ejecuta manualmente `php artisan serve` y `npm run dev` en terminales distintas.
+
+## Despliegue con Docker Compose
+
+Usa Docker con el complemento Compose v2. Crea un archivo local `.env.compose` con `NEXORA_APP_KEY` y `NEXORA_DB_PASSWORD`. Conserva ambos valores al actualizar. Genera la clave de Laravel con `php -r "echo 'base64:'.base64_encode(random_bytes(32)), PHP_EOL;"` y usa una contraseña aleatoria independiente para PostgreSQL. Si usas un puerto distinto de 8080, configura también `NEXORA_PORT` y `NEXORA_APP_URL`. Para exponerlo mediante HTTPS, configura la URL pública y un proxy inverso.
+
+```sh
+docker compose --env-file .env.compose config --quiet
+docker compose --env-file .env.compose build web
+docker compose --env-file .env.compose up -d --wait
+docker compose --env-file .env.compose ps -a
+```
+
+Abre [Nexora ERP en Docker](http://127.0.0.1:8080). Compose ejecuta las migraciones de PostgreSQL antes de habilitar Apache y el trabajador de Redis. PostgreSQL y Redis se comunican por la red interna de Compose. Los datos de ambos servicios y los archivos de la aplicación residen en volúmenes. Usa `docker compose --env-file .env.compose stop` para detener los servicios y conservar los volúmenes. Consulta fallos de inicio con `docker compose --env-file .env.compose logs migraciones web cola`.
 
 ## Configuración de PostgreSQL
 
@@ -41,6 +72,6 @@ npm run types
 npm run build
 ```
 
-Para cambios de arranque, verifica también `/` y `/up` contra una instancia servida. Los cambios de esquema requieren validar migraciones en SQLite y PostgreSQL.
+Para cambios de arranque, ejecuta `sh scripts/probar-instalacion.sh` desde una copia nueva del ZIP en macOS o Linux. La prueba reinstala, comprueba la conservación de datos y de la clave, verifica conflictos de puerto y prueba `/` y `/up`. Acepta un puerto alternativo como primer argumento. Los cambios de esquema requieren validar migraciones en SQLite y PostgreSQL.
 
 Consulta [la arquitectura](ARCHITECTURE.md), [la hoja de ruta](ROADMAP.md), [el registro de cambios](CHANGELOG.md), [las reglas de seguridad](SECURITY.md) y [el seguimiento](docs/PROGRESS.md).

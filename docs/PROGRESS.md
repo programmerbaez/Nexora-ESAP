@@ -9,6 +9,16 @@
 - [x] Verificar el arranque HTTP en macOS con SQLite y PostgreSQL 17.12 en localhost, y comprobar las migraciones, tipos y compilación. La conexión PostgreSQL de prueba fue local y usó TLS desactivado.
 - [x] Documentar convenciones, arquitectura, seguridad, hoja de ruta y cambios.
 
+## Etapa 0.1. Instalación automatizada
+
+- [x] Incorporar el ZIP de código fuente y los comandos de instalación, inicio, parada y diagnóstico para POSIX y PowerShell.
+- [x] Preparar la demostración con SQLite, clave persistente, datos iniciales y compilación frontend.
+- [x] Incorporar Docker Compose para Apache, PostgreSQL, Redis, migraciones y cola. Comprobada la estructura YAML.
+- [x] Verificar Composer, Pest (4 pruebas y 21 aserciones), Pint, TypeScript y Vite en macOS Intel.
+- [x] Probar el ZIP extraído en una ruta con espacios en macOS Intel con PHP 8.3.37, Composer 2.10.2 y Node.js 22.21.0. Se verificaron la reinstalación, la conservación de la configuración y de SQLite, los conflictos de puerto, el diagnóstico, las rutas `/` y `/up` y la parada repetida.
+- [ ] Ejecutar los scripts en Windows, Linux y macOS Apple Silicon.
+- [ ] Construir y arrancar Docker Compose y comprobar PostgreSQL, Redis, cola y persistencia de los volúmenes. El entorno de esta etapa carece de Docker.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

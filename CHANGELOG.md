@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 2026-12-10 · Instalación y arranque automatizados
+
+- Añadidos scripts de instalación, inicio, parada y diagnóstico para PowerShell y POSIX.
+- Automatizada la preparación de la demostración SQLite con dependencias bloqueadas, clave persistente, migraciones y compilación.
+- Añadido Docker Compose con Apache, PostgreSQL, Redis, migraciones y trabajador de cola.
+- Documentados el ZIP de código fuente y la comprobación de una instalación limpia.
+
 ## 2026-12-09 · Base inicial
 
 - Creado el monolito modular de Nexora ERP con el núcleo y 14 directorios de módulos.

@@ -1,0 +1,94 @@
+x-nexora: &nexora
+  image: nexora-erp:local
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${NEXORA_APP_KEY:?Define NEXORA_APP_KEY en el archivo de entorno de Compose}
+    APP_URL: ${NEXORA_APP_URL:-http://127.0.0.1:8080}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: nexora
+    DB_USERNAME: nexora
+    DB_PASSWORD: ${NEXORA_DB_PASSWORD:?Define NEXORA_DB_PASSWORD en el archivo de entorno de Compose}
+    DB_SSLMODE: disable
+    CACHE_STORE: redis
+    SESSION_DRIVER: database
+    QUEUE_CONNECTION: redis
+    REDIS_HOST: redis
+    FILESYSTEM_DISK: local
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: nexora
+      POSTGRES_USER: nexora
+      POSTGRES_PASSWORD: ${NEXORA_DB_PASSWORD:?Define NEXORA_DB_PASSWORD en el archivo de entorno de Compose}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nexora", "-d", "nexora"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  migraciones:
+    <<: *nexora
+    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+    user: www-data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    <<: *nexora
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:${NEXORA_PORT:-8080}:80"
+    volumes:
+      - archivos:/var/www/html/storage/app
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  cola:
+    <<: *nexora
+    user: www-data
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=2", "--tries=3", "--timeout=60", "--no-interaction"]
+    stop_signal: SIGTERM
+    stop_grace_period: 70s
+    volumes:
+      - archivos:/var/www/html/storage/app
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres:
+  redis:
+  archivos:

@@ -25,3 +25,9 @@ PostgreSQL es el motor de producción. SQLite cubre desarrollo, demostración y 
 El futuro aislamiento usará un esquema compartido con `empresa_id` obligatorio para datos empresariales. El servidor resolverá la empresa activa a partir de una membresía autenticada y verificada. Las operaciones sobre datos empresariales exigirán ese contexto y rechazarán el acceso si falta. Las claves de caché, rutas de archivos y cargas de trabajos de cola incluirán la empresa. Las restricciones de unicidad y las referencias entre registros deberán respetar el mismo límite. Antes de habilitar datos empresariales, agrega pruebas de acceso entre dos empresas vía HTTP, persistencia, colas y archivos según aplique.
 
 Actualmente la base contiene únicamente tablas de infraestructura. La autenticación, las empresas y el control de acceso se incorporarán en la siguiente etapa. `/up` mide la disponibilidad del proceso HTTP. La portada usa una sesión y sirve para comprobar el arranque con la base configurada.
+
+## Instalación y procesos
+
+Los scripts de entrada de cada plataforma delegan en `scripts/nexora.mjs`. El instalador usa los archivos de bloqueo y delega la validación de configuración y persistencia a Laravel mediante `scripts/entorno.php`. Un supervisor local controla los procesos HTTP y de cola. El comando de parada se autentica contra el supervisor de la instalación y opera sobre sus procesos hijos.
+
+Docker Compose utiliza una imagen de Apache y PHP compartida por la web, las migraciones y la cola. PostgreSQL almacena los datos relacionales y Redis atiende caché y cola. La web y el trabajador comparten el volumen de archivos. La base, Redis y los archivos se mantienen en volúmenes separados.

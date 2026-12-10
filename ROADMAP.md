@@ -1,0 +1,11 @@
+# Hoja de ruta de Nexora ERP
+
+| Etapa | Alcance previsto |
+| --- | --- |
+| 0. Base | Monolito modular, portada en español, configuración de persistencia, pruebas de arranque y documentación. |
+| 1. Acceso | Núcleo multiempresa, identidad, membresías, roles y permisos. Primeros casos de Administración y Auditoría. |
+| 2. Operaciones | Inventarios, Compras, Producción y Calidad. Definir lotes, consumos y trazabilidad antes de implementar integraciones. |
+| 3. Planta y personas | Mantenimiento, SST, Ambiental y Talento Humano. |
+| 4. Gestión transversal | Finanzas, Documentos, Mensajería y Notificaciones. |
+
+Cada etapa incorporará pruebas automatizadas, documentación y su registro de cambios. Confirma el alcance y el orden de cada módulo al iniciar su diseño funcional.

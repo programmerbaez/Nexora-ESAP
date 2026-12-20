@@ -160,6 +160,7 @@ final class AprobacionesInternas
             'solicitudes' => $solicitudes->map(function (stdClass $fila) use ($ambito, $plantillas, $personas, $acceso) {
                 $pasos = json_decode($plantillas[$fila->plantilla_id]->pasos, true);
                 $nodo = $fila->documento_id ? $acceso->nodo($fila->documento_id) : null;
+
                 return ['id' => $fila->id, 'titulo' => $fila->titulo, 'estado' => $fila->estado, 'paso' => $fila->paso,
                     'vence_en' => $fila->vence_en, 'plantilla' => $plantillas[$fila->plantilla_id]->nombre.' v'.$plantillas[$fila->plantilla_id]->version,
                     'documento' => $nodo && $acceso->nivel($nodo) ? ['nombre' => $nodo->nombre, 'version' => $fila->documento_version,

@@ -136,4 +136,4 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Incorporar comunicados, destinatarios, confirmaciones y preferencias de notificación.
 - [x] Incorporar plantillas de aprobación versionadas, pasos, segregación, motivo y vencimiento.
 - [x] Incorporar outbox transaccional, consumo idempotente y actualización HTTP persistente.
-- [ ] Verificar CI de P03 y navegador; integración Reverb pendiente.
+- [ ] Verificar CI de P03 y navegador con Reverb opcional.

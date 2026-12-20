@@ -96,4 +96,4 @@
 - Conversaciones directas, canales por ámbito organizativo, historial, lecturas, menciones y referencias documentales con ACL vigente.
 - Comunicados persistidos con destinatarios, prioridad y confirmación; centro de avisos, preferencias y procesamiento idempotente de outbox.
 - Plantillas de aprobación versionadas, decisiones ordenadas, vencimiento, segregación y auditoría.
-- Interfaz integrada en Dashboard y actualización HTTP por cursor sin dependencia de WebSocket.
+- Interfaz integrada en Dashboard y actualización HTTP por cursor y canal privado opcional Reverb/Echo.

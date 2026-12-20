@@ -30,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Reverb solo acepta el origen de la aplicación; los canales requieren autorización individual.
+        if (config('reverb.apps.apps.0')) {
+            config(['reverb.apps.apps.0.allowed_origins' => [parse_url(config('app.url'), PHP_URL_HOST)]]);
+        }
+
         Gate::policy(Empresa::class, EmpresaPolicy::class);
 
         foreach (['auditoria-consulta' => 60, 'auditoria-exportar' => 6, 'auditoria-integridad' => 4] as $nombre => $maximo) {

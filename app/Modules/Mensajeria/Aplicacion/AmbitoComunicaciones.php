@@ -99,6 +99,7 @@ final class AmbitoComunicaciones
             return true;
         }
         $plantilla = $this->tabla('apr_plantillas')->where('id', $solicitud->plantilla_id)->first();
+
         return $plantilla && in_array($this->usuario(), json_decode($plantilla->pasos, true), true);
     }
 

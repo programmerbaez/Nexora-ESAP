@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
     )
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'auth.session', 'verified', 'throttle:60,1']])
     ->withCommands([CrearAdministrador::class, EmpresaDemo::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['inertia.encrypt' => EncryptHistoryMiddleware::class]);

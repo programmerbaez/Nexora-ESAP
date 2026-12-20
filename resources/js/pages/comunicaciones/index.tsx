@@ -1,3 +1,5 @@
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
 import { Head, Link } from '@inertiajs/react';
 import { Bell, ClipboardCheck, Gauge, Megaphone, MessageSquare, Plus, Send } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -16,7 +18,8 @@ type Plantilla = Opcion & { version: number; pasos: number[] };
 type Solicitud = { id: number; titulo: string; estado: string; paso: number; vence_en: string; plantilla: string; puede_decidir: boolean; documento: { nombre: string; version: number; href: string } | null;
     historial: { paso: number; actor: string; decision: string; motivo: string; fecha: string }[] };
 type Datos = { conversaciones: Conversacion[]; anuncios: Anuncio[]; notificaciones: Notificacion[]; silenciados: string[]; plantillas: Plantilla[]; solicitudes: Solicitud[] };
-type Props = { empresa: Opcion; usuario: number; administrador: boolean; personas: Persona[]; documentos: Documento[]; sedes: Opcion[]; departamentos: Opcion[] };
+type Reverb = { key: string; host: string; port: number; tls: boolean };
+type Props = { reverb: Reverb | null; empresa: Opcion; usuario: number; administrador: boolean; personas: Persona[]; documentos: Documento[]; sedes: Opcion[]; departamentos: Opcion[] };
 
 const secciones = [{ id: 'mensajes', nombre: 'Mensajes', icono: MessageSquare }, { id: 'anuncios', nombre: 'Comunicados', icono: Megaphone },
     { id: 'notificaciones', nombre: 'Notificaciones', icono: Bell }, { id: 'aprobaciones', nombre: 'Aprobaciones', icono: ClipboardCheck }];
@@ -71,7 +74,7 @@ function usePeticion(base: string, filtro: string, pendientes: boolean) {
     return { datos, error, cargar };
 }
 
-export default function Comunicaciones({ empresa, usuario, administrador, personas, documentos, sedes, departamentos }: Props) {
+export default function Comunicaciones({ reverb, empresa, usuario, administrador, personas, documentos, sedes, departamentos }: Props) {
     const base = '/empresas/' + empresa.id + '/comunicaciones';
     const inicio = new URLSearchParams(window.location.search);
     const [seccion, cambiarSeccion] = useState(inicio.get('seccion') || 'mensajes');
@@ -87,6 +90,21 @@ export default function Comunicaciones({ empresa, usuario, administrador, person
     const [claveMensaje, cambiarClave] = useState(() => crypto.randomUUID());
     const conversacion = datos.conversaciones.find(c => c.id === seleccion);
     const ultimo = useRef(0);
+    const refrescarChat = useRef<() => void>(() => {});
+    useEffect(() => {
+        if (!reverb) return;
+        const token = document.cookie.split('; ').find(item => item.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=');
+        const echo = new Echo({ broadcaster: 'reverb', Pusher, key: reverb.key, wsHost: reverb.host,
+            wsPort: reverb.port, wssPort: reverb.port, forceTLS: reverb.tls, enabledTransports: ['ws', 'wss'],
+            authEndpoint: '/broadcasting/auth', auth: { headers: { Accept: 'application/json', ...(token ? { 'X-XSRF-TOKEN': decodeURIComponent(token) } : {}) } } });
+        const canal = 'empresas.' + empresa.id + '.usuarios.' + usuario;
+        const abortar = new AbortController();
+        echo.private(canal).listen('.comunicaciones.actualizadas', () => {
+            void cargar(abortar.signal);
+            refrescarChat.current();
+        });
+        return () => { abortar.abort(); echo.leave(canal); echo.disconnect(); };
+    }, [reverb, empresa.id, usuario, cargar]);
     useEffect(() => {
         cambiarMensajes([]); ultimo.current = 0;
         if (!seleccion || seccion !== 'mensajes') return;
@@ -101,9 +119,10 @@ export default function Comunicaciones({ empresa, usuario, administrador, person
                 if (!abortar.signal.aborted) { cambiarMensajes([]); cambiarProblema(e instanceof Error ? e.message : 'Error de conexión'); }
             }
         }
+        refrescarChat.current = () => { void obtener(false); };
         void obtener(true);
         const intervalo = window.setInterval(() => { if (!document.hidden) void obtener(false); }, 3000);
-        return () => { abortar.abort(); window.clearInterval(intervalo); };
+        return () => { refrescarChat.current = () => {}; abortar.abort(); window.clearInterval(intervalo); };
     }, [base, seleccion, seccion]);
 
     async function operar(accion: () => Promise<void>) {

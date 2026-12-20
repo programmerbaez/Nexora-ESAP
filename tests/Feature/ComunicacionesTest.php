@@ -4,6 +4,7 @@ use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Models\User;
+use App\Modules\Notificaciones\Aplicacion\ComunicacionesActualizadas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -156,4 +157,24 @@ it('aplica preferencias personales y vence solicitudes sin duplicar eventos', fu
     $this->assertDatabaseCount('com_notificaciones', 2);
     ($this->sesion)($this->lector);
     $this->getJson($this->base.'/datos')->assertJsonCount(0, 'notificaciones')->assertJsonPath('conversaciones.0.no_leidos', 1);
+});
+
+it('autoriza el canal privado Reverb solo para la cuenta y empresa activa', function () {
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'clave-prueba',
+        'broadcasting.connections.reverb.secret' => 'secreto-prueba',
+        'broadcasting.connections.reverb.app_id' => 'prueba',
+    ]);
+    require base_path('routes/channels.php');
+    $canal = 'private-empresas.'.$this->empresa->id.'.usuarios.'.$this->admin->id;
+    $datos = ['channel_name' => $canal, 'socket_id' => '123.456'];
+    $this->postJson('/broadcasting/auth', $datos)->assertOk()->assertJsonStructure(['auth']);
+    ($this->sesion)($this->lector);
+    $this->postJson('/broadcasting/auth', $datos)->assertForbidden();
+    ($this->sesion)($this->ajeno, $this->otra);
+    $this->postJson('/broadcasting/auth', $datos)->assertForbidden();
+    $evento = new ComunicacionesActualizadas($this->empresa->id, $this->admin->id);
+    expect($evento->broadcastOn()->name)->toBe($canal)
+        ->and($evento->broadcastWith())->toBe(['actualizar' => true]);
 });

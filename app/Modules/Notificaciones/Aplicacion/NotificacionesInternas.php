@@ -13,10 +13,13 @@ final class NotificacionesInternas
 
     public function emitir(AmbitoComunicaciones $ambito, int $usuario, string $tipo, int $recurso, string $clave): void
     {
-        DB::table('com_outbox')->insertOrIgnore([
+        $insertados = DB::table('com_outbox')->insertOrIgnore([
             'empresa_id' => $ambito->empresa(), 'user_id' => $usuario, 'tipo' => $tipo,
             'recurso_id' => $recurso, 'clave' => $clave, 'created_at' => now(),
         ]);
+        if ($insertados && config('broadcasting.default') === 'reverb') {
+            event(new ComunicacionesActualizadas($ambito->empresa(), $usuario));
+        }
     }
 
     public function procesar(?int $empresa = null): int

@@ -59,11 +59,13 @@ final class MensajeriaInterna
     {
         $miembros = $ambito->tabla('com_miembros')->where('user_id', $ambito->usuario())->get()->keyBy('conversacion_id');
         $personas = $ambito->personas();
+
         return $ambito->tabla('com_conversaciones')->whereIn('id', $miembros->keys())->orderByDesc('updated_at')->limit(100)->get()
             ->filter(fn ($fila) => AmbitoComunicaciones::permite($ambito->miembro, $fila->sede_id, $fila->departamento_id))
             ->map(function ($fila) use ($ambito, $miembros, $personas) {
                 $integrantes = $ambito->tabla('com_miembros')->where('conversacion_id', $fila->id)->pluck('user_id')
                     ->filter(fn ($id) => $personas->has($id) && AmbitoComunicaciones::permite($personas->get($id), $fila->sede_id, $fila->departamento_id))->values();
+
                 return ['id' => $fila->id, 'tipo' => $fila->tipo, 'titulo' => $fila->titulo ?? ($personas->get($integrantes->first(fn ($id) => $id !== $ambito->usuario()))?->usuario?->name ?? 'Cuenta no disponible'),
                     'miembros' => $integrantes, 'no_leidos' => $ambito->tabla('com_mensajes')->where('conversacion_id', $fila->id)
                         ->where('autor_id', '!=', $ambito->usuario())->where('id', '>', $miembros[$fila->id]->ultimo_leido)->count()];
@@ -117,6 +119,7 @@ final class MensajeriaInterna
             ->when($antes !== null, fn ($q) => $q->where('id', '<', $antes))
             ->when($despues !== null, fn ($q) => $q->where('id', '>', $despues));
         $filas = $consulta->orderBy('id', $despues !== null ? 'asc' : 'desc')->limit(50)->get()->sortBy('id');
+
         return $filas->map(function ($fila) use ($acceso, $personas, $ambito) {
             $nodo = $fila->documento_id ? $acceso->nodo($fila->documento_id) : null;
             $adjunto = $nodo && $acceso->nivel($nodo) && $nodo->blob_id ? [

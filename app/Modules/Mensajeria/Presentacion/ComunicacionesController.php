@@ -31,6 +31,12 @@ final class ComunicacionesController
             ->filter(fn ($nodo) => $acceso->nivel($nodo) !== null)->take(150)->map(fn ($nodo) => ['id' => $nodo->id, 'nombre' => $nodo->nombre])->values()->all();
 
         return Inertia::render('comunicaciones/index', [
+            'reverb' => config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key') ? [
+                'key' => config('broadcasting.connections.reverb.key'),
+                'host' => config('broadcasting.connections.reverb.options.host'),
+                'port' => (int) config('broadcasting.connections.reverb.options.port'),
+                'tls' => config('broadcasting.connections.reverb.options.useTLS'),
+            ] : null,
             'empresa' => $ambito->miembro->empresa->only('id', 'nombre'),
             'usuario' => $ambito->usuario(), 'administrador' => $ambito->admin(), 'documentos' => $documentos,
             'personas' => $ambito->personas()->map(fn ($persona) => ['id' => $persona->user_id, 'nombre' => $persona->usuario->name, 'aprueba' => AprobacionesInternas::puedeAprobar($persona)])->values(),

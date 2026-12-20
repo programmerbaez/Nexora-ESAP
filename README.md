@@ -190,3 +190,7 @@ Consulta [la arquitectura](ARCHITECTURE.md), [la hoja de ruta](ROADMAP.md), [el 
 ## Plan maestro y verificación continua
 
 Consulta [el seguimiento por fases](docs/PLAN-MAESTRO.md). GitHub Actions ejecutará las verificaciones esenciales en Linux, Windows y macOS cuando el workflow se incorpore al repositorio. La matriz no sustituye las pruebas locales en Monterey Intel ni las pruebas de integración PostgreSQL.
+
+## P01: permisos operativos
+
+Ejecuta `php artisan migrate` antes de usar esta versión. En Organización → Membresías empresariales → Permisos por módulo, un administrador con contraseña confirmada recientemente puede asignar lector, operador, supervisor o auditor a un integrante. Los permisos se limitan a módulos habilitados y al departamento del cargo. Los integrantes existentes conservan su acceso al núcleo y a documentos, pero no reciben permisos operativos automáticamente. Los módulos pendientes no se presentan como operativos. La pantalla de inicio privada identifica el rol y ofrece acceso al asistente de incorporación a los administradores de plataforma autorizados.

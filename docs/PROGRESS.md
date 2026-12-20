@@ -107,3 +107,13 @@
 - [ ] Revisar P01 y P02 contra los criterios del plan maestro.
 
 Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
+
+## P01 — Identidad, permisos y Home
+
+- [x] Añadir matriz de roles operativos y autorización por módulo, acción, empresa y departamento.
+- [x] Incorporar asignación y revocación auditadas desde membresías y filtrar módulos del dashboard.
+- [x] Mostrar rol activo y acceso al asistente de incorporación en Home.
+- [x] Corregir la configuración de rutas de Inertia para respetar `resources/js/pages` en Linux.
+- [x] Validar sintaxis PHP y tipos TypeScript.
+- [ ] Ejecutar Pest, Pint, Vite, pruebas de navegador y migraciones SQLite/PostgreSQL; entorno local sin extensiones PHP requeridas y dependencias nativas de Linux.
+- [ ] Confirmar CI de P00/P01 y validar los criterios restantes del plan maestro antes de cerrar P01.

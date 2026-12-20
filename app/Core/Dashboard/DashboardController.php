@@ -7,6 +7,7 @@ use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
+use App\Core\Empresas\Modelos\Empresa;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -32,6 +33,8 @@ final class DashboardController
             'empresaActiva' => $empresa?->only('id', 'nombre', 'zona_horaria', 'es_demostracion'),
             'sedeActiva' => $sedeId,
             'sedes' => $sedes,
+            'rol' => $membresia?->rol,
+            'puedeIncorporar' => $request->user()->can('incorporar', Empresa::class),
             'cargo' => $membresia?->cargo?->nombre,
             'departamento' => $membresia?->cargo?->departamento?->nombre,
             'documentos' => $empresa ? route('empresas.documentos.explorar', $empresa->id, false) : null,

@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
+use App\Core\Empresas\Aplicacion\PermisosModulo;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Models\User;
 
@@ -23,6 +24,13 @@ final class EmpresaPolicy
     public function auditar(User $usuario, Empresa $empresa): bool
     {
         return $this->administrar($usuario, $empresa);
+    }
+
+    public function operarModulo(User $usuario, Empresa $empresa, string $modulo, string $accion, ?int $departamento = null): bool
+    {
+        $membresia = $this->contexto->membresia($usuario, $empresa->id);
+
+        return $membresia !== null && (new PermisosModulo($membresia))->permite($modulo, $accion, $departamento);
     }
 
     public function administrar(User $usuario, Empresa $empresa): bool

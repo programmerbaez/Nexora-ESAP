@@ -3,6 +3,7 @@
 namespace App\Core\Dashboard;
 
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
+use App\Core\Empresas\Aplicacion\PermisosModulo;
 use App\Modules\Documentos\Aplicacion\AccesoDocumental;
 use App\Modules\Documentos\Aplicacion\HistorialDocumental;
 use Illuminate\Database\Query\Builder;
@@ -37,6 +38,7 @@ final class WidgetsDashboard
     public function datos(AlcanceOrganizacion $alcance, ?int $sede, array $permitidos): array
     {
         $empresa = $alcance->membresia->empresa;
+        $permisos = new PermisosModulo($alcance->membresia);
         $usaAlertas = isset($permitidos['alertas']);
         $exportaciones = $this->exportaciones($alcance)->whereIn('estado', ['lista', 'fallida', 'rechazada'])
             ->latest()->limit(8)->get(['estado', 'created_at']);
@@ -53,7 +55,7 @@ final class WidgetsDashboard
         $datos = [
             'indicadores' => collect(['sedes' => 'Sedes visibles', 'plantas' => 'Plantas visibles', 'departamentos' => 'Departamentos visibles'])
                 ->map(fn ($etiqueta, $relacion) => ['titulo' => $etiqueta, 'valor' => $alcance->consulta($relacion, $sede)->count()])->values(),
-            'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->map(fn ($clave) => [
+            'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->filter(fn ($clave) => $permisos->permite($clave, 'consultar', $alcance->departamentoId()))->values()->map(fn ($clave) => [
                 'titulo' => config("empresas.modulos.{$clave}", $clave),
                 'href' => $clave === 'administracion' ? route('empresas.organizacion', $empresa->id, false) : null,
                 'detalle' => $clave === 'administracion' ? 'Consulta la estructura empresarial.' : 'Módulo operativo en desarrollo.',

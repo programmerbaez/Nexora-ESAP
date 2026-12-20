@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-20 · P01: identidad y permisos operativos
+
+- Añadidos roles por módulo, autorización contextual, asignación auditada y filtrado de accesos del dashboard.
+- Mejorado el estado inicial del Home y corregida la ruta de páginas Inertia en sistemas sensibles a mayúsculas.
+- Validación funcional y CI pendientes.
+
 ## 2026-12-20 · P00: alineación del plan maestro
 
 - Incorporado workflow de verificación multiplataforma y registro de fases del plan maestro. Ejecución de CI pendiente.

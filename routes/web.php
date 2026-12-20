@@ -90,6 +90,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
         Route::post('/catalogos/{catalogo}', [EmpresaController::class, 'catalogo'])->name('catalogo.crear');
         Route::put('/catalogos/{catalogo}/{registro}', [EmpresaController::class, 'catalogo'])->whereNumber('registro')->name('catalogo.editar');
         Route::post('/membresias', [EmpresaController::class, 'asignar'])->name('membresias.asignar');
+        Route::patch('/membresias/{membresia}/permisos-modulo', [EmpresaController::class, 'permisosModulo'])->whereNumber('membresia')->middleware('password.confirm')->name('membresias.permisos-modulo');
         Route::delete('/membresias/{membresia}', [EmpresaController::class, 'revocar'])->whereNumber('membresia')->name('membresias.revocar');
         Route::post('/logo', [EmpresaController::class, 'guardarLogo'])->name('logo.guardar');
         Route::get('/logo', [EmpresaController::class, 'logo'])->name('logo');

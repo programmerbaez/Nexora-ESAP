@@ -7,7 +7,7 @@ Se conserva el monolito existente (`app/Core`, `app/Modules`) y sus nombres en e
 | Fase | Estado inicial | Evidencia / pendiente |
 |---|---|---|
 | P00 Base | En revisión | Arquitectura existente y workflow CI añadido; ejecución pendiente |
-| P01 Identidad y Home | En revisión | Núcleo y dashboard existentes; contrastar permisos granulares y onboarding |
+| P01 Identidad y Home | En validación | Roles operativos, interfaz y Home implementados; Pest, CI y migraciones pendientes |
 | P02 Documentos y auditoría | En revisión | Implementaciones y pruebas existentes; verificar proveedores reales y escaneo |
 | P03 Comunicaciones | Pendiente | Mensajería, avisos y aprobaciones transversales |
 | P04 Administración | Pendiente | Reutilizar catálogos existentes; compras e inventarios |

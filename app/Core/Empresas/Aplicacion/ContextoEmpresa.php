@@ -29,7 +29,7 @@ final class ContextoEmpresa
 
         $resultado = $this->membresia($usuario, $id);
         if (! $resultado) {
-            $request->session()->forget(self::SESION);
+            $request->session()->forget([self::SESION, 'dashboard.sede']);
         }
 
         return $resultado;

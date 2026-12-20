@@ -9,6 +9,7 @@ use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ArchivosEmpresa;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Aplicacion\IncorporarEmpresa;
+use App\Core\Empresas\Aplicacion\PermisosModulo;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Core\Empresas\Modelos\Membresia;
 use App\Core\Empresas\Trabajo\ExportarOrganizacion;
@@ -120,6 +121,7 @@ final class EmpresaController
         Gate::authorize('view', $empresa);
         $administrar = $request->user()->can('administrar', $empresa);
         $alcance = new AlcanceOrganizacion($request->attributes->get('membresiaValidada'));
+        $permisos = new PermisosModulo($alcance->membresia);
         $catalogos = collect(config('empresas.catalogos'))->map(function (array $catalogo) use ($alcance) {
             $columnas = ['id', 'codigo', 'nombre'];
             if (isset($catalogo['campo'])) {
@@ -145,11 +147,12 @@ final class EmpresaController
                 ...$empresa->only('id', 'nombre', 'razon_social', 'identificacion_tributaria', 'pais', 'moneda', 'zona_horaria', 'idioma', 'correo_institucional', 'configuracion_documental'),
                 'logo' => $empresa->logo ? route('empresas.logo', ['empresa' => $empresa->id, 'v' => sha1($empresa->logo)], false) : null,
             ],
-            'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->map(fn ($clave) => config("empresas.modulos.{$clave}", $clave)),
+            'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->filter(fn ($clave) => $permisos->permite($clave, 'consultar', $alcance->departamentoId()))->values()->map(fn ($clave) => config("empresas.modulos.{$clave}", $clave)),
             'catalogos' => $catalogos,
+            'modulosPermisos' => $administrar ? $empresa->modulos()->orderBy('clave')->pluck('clave')->mapWithKeys(fn ($clave) => [$clave => config("empresas.modulos.{$clave}", $clave)]) : [],
             'administrar' => $administrar,
             'membresias' => $administrar ? $empresa->membresias()->activa()->with(['usuario:id,name,email', 'cargo:id,nombre'])->get()
-                ->map(fn ($membresia) => ['id' => $membresia->id, 'rol' => $membresia->rol, 'nombre' => $membresia->usuario->name, 'correo' => $membresia->usuario->email, 'propia' => $membresia->user_id === $request->user()->id, 'cargo' => $membresia->cargo?->nombre]) : [],
+                ->map(fn ($membresia) => ['id' => $membresia->id, 'rol' => $membresia->rol, 'nombre' => $membresia->usuario->name, 'correo' => $membresia->usuario->email, 'propia' => $membresia->user_id === $request->user()->id, 'cargo' => $membresia->cargo?->nombre, 'roles_modulos' => $membresia->roles_modulos ?? (object) []]) : [],
             'exportaciones' => $empresa->exportaciones()->where('user_id', $request->user()->id)->when(! $alcance->administrador(), fn ($consulta) => $consulta->where(fn ($filtro) => $filtro
                 ->where('estado', '!=', 'lista')->orWhere('alcance_datos', $alcance->firmaExportacion())))
                 ->latest()->limit(10)->get(['id', 'estado', 'created_at']),
@@ -231,7 +234,7 @@ final class EmpresaController
             }
 
             $antes = $membresia ? $this->estadoMembresia($membresia) : [];
-            $vinculo = $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null, ...array_intersect_key($datos, ['cargo_id' => true])]);
+            $vinculo = $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null, ...(($membresia?->revocada_en !== null || $membresia?->rol !== $datos['rol']) ? ['roles_modulos' => null] : []), ...array_intersect_key($datos, ['cargo_id' => true])]);
             $reactivada = $antes['revocada'] ?? false;
             $this->auditoria->registrar($this->ambitoMembresia($request, $vinculo), 'organizacion',
                 $reactivada ? AccionAuditoria::Restauracion : AccionAuditoria::CambioPermisos,
@@ -239,6 +242,32 @@ final class EmpresaController
         });
 
         return back()->with('status', 'Membresía guardada.');
+    }
+
+    public function permisosModulo(Request $request, int $empresa, int $membresia)
+    {
+        $datos = $request->validate([
+            'modulo' => ['required', 'string', Rule::in(array_keys(config('empresas.modulos')))],
+            'rol' => ['required', Rule::in([...array_keys(PermisosModulo::ROLES), 'ninguno'])],
+        ]);
+        $this->administrar($request, function (Empresa $empresa) use ($request, $membresia, $datos) {
+            $vinculo = $empresa->membresias()->activa()->findOrFail($membresia);
+            abort_unless($vinculo->rol === 'integrante', 403);
+            abort_unless($empresa->modulos()->where('clave', $datos['modulo'])->exists(), 404);
+            $roles = $vinculo->roles_modulos ?? [];
+            $antes = $roles[$datos['modulo']] ?? 'ninguno';
+            if ($datos['rol'] === 'ninguno') {
+                unset($roles[$datos['modulo']]);
+            } else {
+                $roles[$datos['modulo']] = $datos['rol'];
+            }
+            $vinculo->update(['roles_modulos' => $roles]);
+            $this->auditoria->registrar($this->ambitoMembresia($request, $vinculo), $datos['modulo'],
+                AccionAuditoria::CambioPermisos, 'permiso-modulo', $vinculo->id, 'asignacion',
+                ['rol' => $antes], ['rol' => $datos['rol']]);
+        });
+
+        return back()->with('status', 'Permiso del módulo guardado.');
     }
 
     public function revocar(Request $request, int $empresa, int $membresia)
@@ -323,7 +352,7 @@ final class EmpresaController
 
     private function estadoMembresia(Membresia $membresia): array
     {
-        return [...$membresia->getAttributes(), 'revocada' => $membresia->revocada_en !== null];
+        return [...$membresia->getAttributes(), 'roles_modulos' => $membresia->roles_modulos ?? [], 'revocada' => $membresia->revocada_en !== null];
     }
 
     private function empresa(Request $request): Empresa

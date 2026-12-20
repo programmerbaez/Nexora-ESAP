@@ -12,7 +12,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 
 type Fila = { id: number; codigo: string; nombre: string; ciudad?: string; direccion?: string } & Record<string, string | number | boolean | undefined>;
 type Catalogo = { etiqueta: string; padre: string | null; campo: string | null; filas: Fila[] };
-type Vinculo = { id: number; nombre: string; correo: string; rol: string; propia: boolean; cargo: string | null };
+type Vinculo = { id: number; nombre: string; correo: string; rol: string; propia: boolean; cargo: string | null; roles_modulos: Record<string, string> };
 type Exportacion = { id: string; estado: 'lista' | 'pendiente' | 'rechazada' | 'fallida'; created_at: string };
 type Empresa = {
     id: number; nombre: string; razon_social: string; identificacion_tributaria: string; pais: string;
@@ -97,8 +97,24 @@ function ListaCatalogo({ clave, datos, padre, base, administrar }: {
     </details>;
 }
 
-export default function Organizacion({ empresa, modulos, catalogos, administrar, membresias, exportaciones }: {
-    empresa: Empresa; modulos: string[]; catalogos: Record<string, Catalogo>; administrar: boolean; membresias: Vinculo[]; exportaciones: Exportacion[];
+function PermisoModulo({ base, membresia, modulo, nombre, actual }: { base: string; membresia: number; modulo: string; nombre: string; actual: string }) {
+    const formulario = useForm({ modulo, rol: actual });
+    return <form className="grid gap-2 rounded-control border p-2" onSubmit={evento => {
+        evento.preventDefault();
+        formulario.patch(`${base}/membresias/${membresia}/permisos-modulo`, { preserveScroll: true });
+    }}>
+        <Field etiqueta={nombre} error={formulario.errors.rol ?? formulario.errors.modulo}>
+            {atributos => <Select {...atributos} value={formulario.data.rol} onChange={evento => formulario.setData('rol', evento.target.value)}>
+                <option value="ninguno">Sin acceso</option><option value="lector">Lector</option><option value="operador">Operador</option>
+                <option value="supervisor">Supervisor</option><option value="auditor">Auditor</option>
+            </Select>}
+        </Field>
+        <Button type="submit" disabled={formulario.processing || formulario.data.rol === actual}>Guardar permiso</Button>
+    </form>;
+}
+
+export default function Organizacion({ empresa, modulos, modulosPermisos, catalogos, administrar, membresias, exportaciones }: {
+    empresa: Empresa; modulos: string[]; modulosPermisos: Record<string, string>; catalogos: Record<string, Catalogo>; administrar: boolean; membresias: Vinculo[]; exportaciones: Exportacion[];
 }) {
     const base = `/empresas/${empresa.id}`;
     const vinculo = useForm({ correo: '', rol: 'integrante', cargo_id: '' });
@@ -200,6 +216,13 @@ export default function Organizacion({ empresa, modulos, catalogos, administrar,
                                     <p className="wrap-anywhere text-sm font-semibold">{membresia.nombre}{membresia.propia && ' (tu cuenta)'}</p>
                                     <p className="wrap-anywhere text-sm text-muted-foreground">{membresia.correo} · {membresia.rol === 'administrador' ? 'Administrador' : 'Integrante'}{membresia.cargo && ` · ${membresia.cargo}`}</p>
                                 </div>
+                                {membresia.rol === 'integrante' && <details className="w-full rounded-control border p-3">
+                                    <summary className="cursor-pointer text-sm font-semibold">Permisos por módulo</summary>
+                                    <p className="my-2 text-sm text-muted-foreground">Requieren cargo asignado y confirmación reciente de contraseña. No modifican permisos documentales.</p>
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {Object.entries(modulosPermisos).map(([clave, nombre]) => <PermisoModulo key={`${membresia.id}-${clave}-${membresia.roles_modulos[clave] ?? 'ninguno'}`} base={base} membresia={membresia.id} modulo={clave} nombre={nombre} actual={membresia.roles_modulos[clave] ?? 'ninguno'} />)}
+                                    </div>
+                                </details>}
                                 <Confirmacion titulo="¿Revocar esta membresía?" descripcion="La persona perderá el acceso a esta empresa."
                                     disparador={<Button variante="secundario">Revocar membresía</Button>}
                                     accion="Revocar" alConfirmar={() => router.delete(`${base}/membresias/${membresia.id}`, { preserveScroll: true, onError: errores => vinculo.setError('rol', errores.membresia) })} />

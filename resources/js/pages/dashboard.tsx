@@ -22,6 +22,8 @@ type Props = {
     empresaActiva: (Opcion & { zona_horaria: string; es_demostracion: boolean }) | null;
     sedeActiva: number | null;
     sedes: Opcion[];
+    rol: string | null;
+    puedeIncorporar: boolean;
     cargo: string | null;
     departamento: string | null;
     organizacion: string | null;
@@ -36,7 +38,7 @@ function CargaWidgets() {
     return <div role="status"><Estado tipo="carga" titulo="Cargando datos del espacio de trabajo" /></div>;
 }
 
-export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, cargo, departamento, organizacion, auditoria, documentos, widgets, preferencias, contenido }: Props) {
+export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, rol, puedeIncorporar, cargo, departamento, organizacion, auditoria, documentos, widgets, preferencias, contenido }: Props) {
     const claves = Object.keys(widgets);
     const orden = [...new Set([...(preferencias?.orden ?? []), ...claves])].filter(clave => claves.includes(clave));
     const ocultos = (preferencias?.ocultos ?? []).filter(clave => claves.includes(clave));
@@ -60,7 +62,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
                         {empresaActiva?.es_demostracion && <div className="mb-2"><Etiqueta tipo="aviso">Demostración · Datos ficticios</Etiqueta></div>}
                         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Dashboard</h1>
                         <p className="mt-2 wrap-anywhere text-muted-foreground">
-                            {empresaActiva ? [empresaActiva.nombre, cargo, departamento].filter(Boolean).join(' · ') : 'Selecciona una empresa para acceder a tu espacio de trabajo.'}
+                            {empresaActiva ? [empresaActiva.nombre, rol === 'administrador' ? 'Administrador empresarial' : 'Integrante', cargo, departamento].filter(Boolean).join(' · ') : 'Selecciona una empresa para acceder a tu espacio de trabajo.'}
                         </p>
                     </div>
                     {empresaActiva && <PersonalizarDashboard key={empresaActiva.id} empresa={empresaActiva.id} widgets={widgets} orden={orden} ocultos={ocultos} />}
@@ -77,6 +79,14 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
                     </div>
                 </section>
 
+                {!empresaActiva && <section className="rounded-panel border bg-card p-4">
+                    <h2 className="font-bold">Configura tu espacio de trabajo</h2>
+                    <p className="mt-2 text-sm text-muted-foreground">{empresas.length ? 'Selecciona una empresa para continuar.' : 'Solicita una membresía al administrador o incorpora una empresa si tienes autorización.'}</p>
+                    <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-primary">
+                        <Link href="/empresas">Mis empresas</Link>
+                        {puedeIncorporar && <Link href="/empresas/incorporar">Incorporar empresa</Link>}
+                    </div>
+                </section>}
                 {!empresaActiva ? <Estado tipo="vacio" titulo={empresas.length ? 'Sin empresa activa' : 'Sin membresías activas'}
                     detalle={empresas.length ? 'Selecciona una empresa en la barra superior.' : 'Un administrador empresarial puede asignarte una membresía.'} />
                     : visibles.length === 0 ? <Estado tipo="vacio" titulo="Configuraste todos los widgets como ocultos" detalle="Puedes mostrarlos de nuevo desde Personalizar." />

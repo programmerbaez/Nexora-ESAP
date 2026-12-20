@@ -64,8 +64,8 @@ final class WidgetsDashboard
                 ->map(fn ($etiqueta, $relacion) => ['titulo' => $etiqueta, 'valor' => $alcance->consulta($relacion, $sede)->count()])->values(),
             'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->filter(fn ($clave) => $permisos->permite($clave, 'consultar', $alcance->departamentoId()))->values()->map(fn ($clave) => [
                 'titulo' => config("empresas.modulos.{$clave}", $clave),
-                'href' => $clave === 'produccion' ? route('empresas.produccion.index', $empresa->id, false) : ($clave === 'talento-humano' ? route('empresas.talento-humano.index', $empresa->id, false) : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? route('empresas.administracion.index', $empresa->id, false) : null)),
-                'detalle' => $clave === 'talento-humano' ? 'Personal, turnos y formación según permisos.' : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? 'Catálogos, solicitudes y existencias según permisos.' : 'Módulo operativo en desarrollo.'),
+                'href' => $clave === 'calidad' ? route('empresas.calidad.index', $empresa->id, false) : ($clave === 'produccion' ? route('empresas.produccion.index', $empresa->id, false) : ($clave === 'talento-humano' ? route('empresas.talento-humano.index', $empresa->id, false) : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? route('empresas.administracion.index', $empresa->id, false) : null))),
+                'detalle' => $clave === 'calidad' ? 'Inspecciones, liberación y CAPA.' : ($clave === 'talento-humano' ? 'Personal, turnos y formación según permisos.' : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? 'Catálogos, solicitudes y existencias según permisos.' : 'Módulo operativo en desarrollo.')),
             ]),
             'actividad' => $sede === null ? $eventos : [],
             'notificaciones' => $eventos,

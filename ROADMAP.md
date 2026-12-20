@@ -13,3 +13,7 @@ Cada etapa incorporará pruebas automatizadas, documentación y su registro de c
 ### P06 — Producción y trazabilidad de lotes
 
 Implementación en rama de validación: recetas inmutables, líneas, órdenes por intervalo/turno, consumos, paradas, rendimiento, genealogía y reversión. Los lotes de salida quedan retenidos; P07 deberá implementar una decisión autorizada de Calidad.
+
+### P07 — Calidad
+
+Inspección por lote y especificaciones versionadas; bloqueos de Inventario, decisiones con evidencia, CAPA y avisos. Detalle y límites en [docs/P07-calidad.md](docs/P07-calidad.md).

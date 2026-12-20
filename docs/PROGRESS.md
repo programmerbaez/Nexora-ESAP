@@ -155,3 +155,16 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Formación, competencias y alertas de vencimiento.
 - [x] Expedientes y control de privacidad por empresa/rol/ámbito.
 - [ ] CI, prueba funcional en navegador y aceptación operativa.
+
+## P06 — Producción y trazabilidad
+
+- [x] Recetas, líneas, órdenes, lotes, paradas, rendimientos y reversión.
+- [x] CI 4/4, 90 pruebas en Ubuntu; SHA e02624b3ed022ab2ede9ed11c0b605569b6ffe6c, integrada en main (ejecución 50678099546).
+
+## P07 — Calidad
+
+- [x] Especificaciones y planes de inspección versionados, muestras y resultados por lote.
+- [x] Disposición autorizada, retención y liberación integradas con Inventarios.
+- [x] No conformidad, CAPA segregada, evidencia versionada y avisos autorizados.
+- [x] Pruebas automatizadas incorporadas a CI SQLite y PostgreSQL.
+- [ ] Aceptación interactiva de navegador y validación operativa con responsables de Calidad.

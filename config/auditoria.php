@@ -25,6 +25,13 @@ return [
         'competencia-laboral' => ['activo' => 'booleano'],
         'formacion-laboral' => ['activo' => 'booleano'],
         'ausencia-laboral' => ['estado' => 'estado-ausencia'],
+        'especificacion' => ['version' => 'id'],
+        'plan-inspeccion' => ['version' => 'id'],
+        'inspeccion' => ['lote_id' => 'id'],
+        'muestra' => ['inspeccion' => 'id', 'conforme' => 'booleano'],
+        'no-conformidad' => ['inspeccion' => 'id', 'estado' => 'estado-calidad'],
+        'decision' => ['inspeccion' => 'id', 'estado' => 'estado-calidad'],
+        'lote' => ['estado' => 'estado-calidad'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [

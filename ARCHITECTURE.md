@@ -118,3 +118,7 @@ P04 conserva las relaciones organizativas de P01 y los roles de módulo. `Ambito
 ## P05 — Talento Humano
 
 El módulo usa los cargos y membresías P01, y serializa escrituras por empresa. Las asignaciones y bajas conservan historial; una baja con cuenta revoca la membresía. Las jornadas se normalizan a UTC y la disponibilidad se deriva del turno y ausencias aprobadas, no de una bandera independiente. Las formaciones son registros históricos de competencias. `Disponibilidad` expone un contrato mínimo para módulos operativos y no entrega motivos ni documentos. Los expedientes añaden la política TH a la ACL del repositorio documental P02; se impide reubicar/copiar archivos clasificados y enlazarlos a otros dominios. Véase docs/TALENTO-HUMANO.md.
+
+## Contrato de Calidad (P07)
+
+Calidad usa el ámbito empresarial operativo y autorización sobre todos los almacenes de un lote. Las disposiciones se realizan exclusivamente mediante el contrato de Inventarios, dentro de la transacción de empresa; nunca se cambian cantidades al liberar/rechazar. Evidencia versionada usa Documentos y el outbox de Comunicaciones conserva notificaciones que revalidan autorización.

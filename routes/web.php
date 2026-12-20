@@ -7,6 +7,7 @@ use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
 use App\Core\Presentation\Http\Controllers\PortalController;
 use App\Modules\Administracion\Presentacion\AdministracionController;
+use App\Modules\Calidad\Presentacion\CalidadController;
 use App\Modules\Documentos\Presentacion\AlmacenesController;
 use App\Modules\Documentos\Presentacion\DropboxWebhookController;
 use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
@@ -54,6 +55,16 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('calidad')->name('calidad.')->middleware('throttle:120,1')->group(function () {
+            Route::get('/', [CalidadController::class, 'index'])->name('index');
+            Route::get('/datos', [CalidadController::class, 'datos'])->name('datos');
+            Route::post('/especificaciones', [CalidadController::class, 'especificacion'])->name('especificacion');
+            Route::post('/planes', [CalidadController::class, 'plan'])->name('plan');
+            Route::post('/inspecciones', [CalidadController::class, 'abrir'])->name('abrir');
+            Route::post('/inspecciones/{id}/muestras', [CalidadController::class, 'muestra'])->whereNumber('id')->name('muestra');
+            Route::post('/inspecciones/{id}/decision', [CalidadController::class, 'decidir'])->whereNumber('id')->name('decidir');
+            Route::post('/capa/{id}/{evento}', [CalidadController::class, 'capa'])->whereNumber('id')->whereIn('evento', ['planificar', 'ejecutar', 'verificar', 'cerrar'])->name('capa');
+        });
         Route::prefix('produccion')->name('produccion.')->middleware('throttle:120,1')->group(function () {
             Route::get('/', [ProduccionController::class, 'index'])->name('index');
             Route::get('/datos', [ProduccionController::class, 'datos'])->name('datos');
@@ -127,6 +138,7 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
             Route::prefix('{nodo}')->where(['nodo' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'])->group(function () {
                 Route::get('/descargar', [RepositorioController::class, 'contenido'])->name('descargar');
                 Route::get('/versiones', [RepositorioController::class, 'historial'])->name('historial');
+                Route::get('/versiones/{numero}/descargar', [RepositorioController::class, 'descargarVersion'])->whereNumber('numero')->name('version.descargar');
                 Route::get('/versiones/{numero}/texto', [RepositorioController::class, 'texto'])->whereNumber('numero')->name('texto');
                 Route::post('/versiones', [RepositorioController::class, 'versionar'])->name('versionar');
                 Route::get('/previa', [RepositorioController::class, 'contenido'])->name('previa');

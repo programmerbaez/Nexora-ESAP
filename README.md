@@ -210,3 +210,7 @@ Desde Dashboard → Administración e inventario se gestionan proveedores, unida
 ## P05: Talento Humano
 
 Accede a Talento Humano desde el dashboard de una empresa con el módulo habilitado. Consulta [operación y privacidad](docs/TALENTO-HUMANO.md) para alta, turnos, ausencias, formación y referencias documentales.
+
+## Calidad (P07)
+
+Consulta el módulo desde el dashboard de una empresa con Calidad habilitada. Configura las especificaciones y planes con valores aprobados por tus responsables. Consulta [el contrato de Calidad](docs/P07-calidad.md).

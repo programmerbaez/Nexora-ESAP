@@ -373,14 +373,16 @@ final class RepositorioDocumental
         });
     }
 
-    public function responder(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, bool $previa): StreamedResponse
+    public function responder(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, bool $previa, ?int $numero = null): StreamedResponse
     {
-        $resultado = $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $previa) {
+        $resultado = $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $previa, $numero) {
             $nodo = $vigente->exigir($id);
-            $blob = $nodo->blob_id ? $this->blobs($vigente->empresa())->where('id', $nodo->blob_id)->first() : null;
+            $version = $numero === null ? null : HistorialDocumental::consulta($vigente->empresa())->where(['nodo_id' => $id, 'numero' => $numero])->firstOrFail();
+            $blobId = $version ? $version->blob_id : $nodo->blob_id;
+            $blob = $blobId ? $this->blobs($vigente->empresa())->where('id', $blobId)->first() : null;
             abort_unless($blob, 404);
             $accion = $previa ? AccionAuditoria::Acceso : AccionAuditoria::Descarga;
-            $datos = ['version' => (int) $nodo->version, 'sha256' => $blob->sha256, 'estado' => $blob->estado];
+            $datos = ['version' => $numero ?? (int) $nodo->version, 'sha256' => $blob->sha256, 'estado' => $blob->estado];
             if ($blob->estado !== 'limpio') {
                 $this->registrar($contexto, $accion, $id, despues: $datos, motivo: 'escaneo', resultado: ResultadoAuditoria::Denegado);
 

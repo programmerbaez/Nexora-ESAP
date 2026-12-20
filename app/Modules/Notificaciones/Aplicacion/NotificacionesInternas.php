@@ -2,6 +2,8 @@
 
 namespace App\Modules\Notificaciones\Aplicacion;
 
+use App\Modules\Administracion\Aplicacion\AmbitoOperativo;
+use App\Modules\Calidad\Aplicacion\AmbitoCalidad;
 use App\Modules\Mensajeria\Aplicacion\AmbitoComunicaciones;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -9,7 +11,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class NotificacionesInternas
 {
-    public const TIPOS = ['mensaje', 'mencion', 'anuncio', 'aprobacion'];
+    public const TIPOS = ['mensaje', 'mencion', 'anuncio', 'aprobacion', 'calidad'];
 
     public function emitir(AmbitoComunicaciones $ambito, int $usuario, string $tipo, int $recurso, string $clave): void
     {
@@ -38,7 +40,7 @@ final class NotificacionesInternas
                 }
                 $preferencia = DB::table('com_preferencias')->where(['empresa_id' => $evento->empresa_id, 'user_id' => $evento->user_id])->value('silenciados');
                 $silenciados = json_decode($preferencia ?? '[]', true);
-                if ($evento->tipo === 'aprobacion' || ! in_array($evento->tipo, $silenciados, true)) {
+                if (in_array($evento->tipo, ['aprobacion', 'calidad'], true) || ! in_array($evento->tipo, $silenciados, true)) {
                     DB::table('com_notificaciones')->insertOrIgnore([
                         'empresa_id' => $evento->empresa_id, 'user_id' => $evento->user_id, 'evento_id' => $evento->id,
                         'tipo' => $evento->tipo, 'recurso_id' => $evento->recurso_id, 'created_at' => $evento->created_at,
@@ -66,6 +68,12 @@ final class NotificacionesInternas
                 $ambito->anuncio((int) $evento->recurso_id);
 
                 return ['titulo' => 'Nuevo comunicado', 'href' => $base.'?seccion=anuncios'];
+            }
+            if ($evento->tipo === 'calidad') {
+                $inspeccion = $ambito->tabla('cal_inspecciones')->where('id', $evento->recurso_id)->first();
+                if ($inspeccion && AmbitoCalidad::permiteLote(new AmbitoOperativo($ambito->miembro), (int) $inspeccion->lote_id, 'consultar')) {
+                    return ['titulo' => 'Actualización de Calidad', 'href' => '/empresas/'.$ambito->empresa().'/calidad?inspeccion='.$inspeccion->id];
+                }
             }
             if ($evento->tipo === 'aprobacion') {
                 $solicitud = $ambito->tabla('apr_solicitudes')->where('id', $evento->recurso_id)->first();

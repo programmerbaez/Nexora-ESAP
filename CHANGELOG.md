@@ -115,3 +115,9 @@
 - Planificación y ejecución por línea, receta versionada, lotes de entrada/salida y paradas.
 - Cierre atómico, retención de Calidad y reversión integral con auditoría.
 - Genealogía bidireccional, interfaz en español y pruebas de integración.
+
+### P07 — Calidad y liberación (validación)
+
+- Especificaciones y planes inmutables, inspección por muestras y retención/rechazo/liberación con evidencia.
+- No conformidades automáticas, CAPA con verificación independiente y trazabilidad de estados.
+- Descarga histórica con ACL, eventos persistentes de Calidad y pruebas integrales.

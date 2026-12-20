@@ -6,6 +6,7 @@ use App\Core\Auditoria\AccionAuditoria;
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Modules\Administracion\Aplicacion\AmbitoOperativo;
+use App\Modules\Calidad\Aplicacion\AmbitoCalidad;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
@@ -30,6 +31,7 @@ final class Inventario
         $lote = $ambito->tabla('inv_lotes')->where(['articulo_id' => $articulo, 'codigo' => $codigo])->first();
         if ($lote) {
             abort_unless($lote->estado_calidad === 'disponible', 422, 'Lote retenido o revertido.');
+            abort_if($ambito->tabla('cal_inspecciones')->where('lote_id', $lote->id)->exists(), 422, 'No se incorpora stock a un lote inspeccionado.');
             abort_unless($lote->vence_en === $vence, 409, 'El lote ya existe con otro vencimiento.');
             $id = $lote->id;
         } else {
@@ -155,6 +157,21 @@ final class Inventario
         return ['lote_id' => $lote, 'movimiento_id' => $movimiento];
     }
 
+    /** Contrato interno de Calidad: no modifica cantidades; protege el lote completo. */
+    public function estadoCalidad(AmbitoOperativo $a, ContextoAuditoria $c, int $lote, string $estado): void
+    {
+        abort_unless(in_array($estado, ['retenido', 'disponible', 'rechazado'], true), 422);
+        abort_unless(AmbitoCalidad::permiteLote($a, $lote, $estado === 'retenido' ? 'editar' : 'aprobar'), 403);
+        $actual = $a->tabla('inv_lotes')->where('id', $lote)->firstOrFail();
+        abort_if(in_array($actual->estado_calidad, ['revertido', 'rechazado'], true), 409);
+        if ($estado === 'disponible') {
+            abort_unless($actual->estado_calidad === 'retenido', 409);
+            abort_if($actual->vence_en !== null && $actual->vence_en < now($a->miembro->empresa->zona_horaria)->toDateString(), 422, 'Lote vencido.');
+        }
+        $a->tabla('inv_lotes')->where('id', $lote)->update(['estado_calidad' => $estado, 'updated_at' => now()]);
+        $this->auditoria->registrar($c, 'inventarios', AccionAuditoria::Retencion, 'lote', $lote, 'procesamiento', ['estado' => $actual->estado_calidad], ['estado' => $estado]);
+    }
+
     public function revertirProduccion(AmbitoOperativo $ambito, ContextoAuditoria $contexto, int $orden, int $movimiento, string $motivo): int
     {
         $vinculo = $ambito->tabla('prod_movimientos')->where(['orden_id' => $orden, 'movimiento_id' => $movimiento])->firstOrFail();
@@ -164,6 +181,7 @@ final class Inventario
         if ($vinculo->tipo === 'salida') {
             $lote = $ambito->tabla('inv_lotes')->where('id', $saldo->lote_id)->firstOrFail();
             abort_unless($lote->estado_calidad === 'retenido', 409, 'Solo puede revertirse un lote retenido.');
+            abort_if($ambito->tabla('cal_inspecciones')->where('lote_id', $lote->id)->exists(), 409, 'El lote tiene historial de Calidad: requiere disposición autorizada.');
             $ambito->tabla('inv_lotes')->where('id', $lote->id)->update(['estado_calidad' => 'revertido', 'updated_at' => now()]);
         }
 

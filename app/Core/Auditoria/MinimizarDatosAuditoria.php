@@ -33,6 +33,7 @@ final class MinimizarDatosAuditoria
                 'estado-ausencia' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'cancelada'], true),
                 'estado-compra' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'recibida', 'entregada', 'revertida'], true),
                 'tipo-movimiento' => in_array($valor, ['entrada', 'consumo', 'reserva', 'liberacion', 'consumo-reservado', 'retorno', 'reversion'], true),
+                'estado-calidad' => in_array($valor, ['abierta', 'planificada', 'ejecutada', 'ineficaz', 'verificada', 'cerrada', 'liberada', 'rechazada', 'cuarentena', 'retenido', 'disponible', 'rechazado', 'revertido'], true),
                 'estado' => in_array($valor, ['pendiente', 'lista', 'rechazada', 'fallida'], true),
                 default => false,
             };

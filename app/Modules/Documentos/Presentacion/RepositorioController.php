@@ -226,6 +226,11 @@ final class RepositorioController
         return $this->repositorio->responder($this->acceso($request), $this->contexto($request), $nodo, $request->routeIs('empresas.documentos.previa'));
     }
 
+    public function descargarVersion(Request $request, int $empresa, string $nodo, int $numero)
+    {
+        return $this->repositorio->responder($this->acceso($request), $this->contexto($request), $nodo, false, $numero);
+    }
+
     public function cuota(Request $request)
     {
         $datos = $request->validate(['mib' => ['required', 'integer', 'between:1,10485760']]);

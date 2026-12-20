@@ -62,8 +62,8 @@ final class WidgetsDashboard
                 ->map(fn ($etiqueta, $relacion) => ['titulo' => $etiqueta, 'valor' => $alcance->consulta($relacion, $sede)->count()])->values(),
             'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->filter(fn ($clave) => $permisos->permite($clave, 'consultar', $alcance->departamentoId()))->values()->map(fn ($clave) => [
                 'titulo' => config("empresas.modulos.{$clave}", $clave),
-                'href' => $clave === 'administracion' ? route('empresas.organizacion', $empresa->id, false) : null,
-                'detalle' => $clave === 'administracion' ? 'Consulta la estructura empresarial.' : 'Módulo operativo en desarrollo.',
+                'href' => in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? route('empresas.administracion.index', $empresa->id, false) : null,
+                'detalle' => in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? 'Catálogos, solicitudes y existencias según permisos.' : 'Módulo operativo en desarrollo.',
             ]),
             'actividad' => $sede === null ? $eventos : [],
             'notificaciones' => $eventos,

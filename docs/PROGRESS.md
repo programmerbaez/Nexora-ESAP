@@ -136,4 +136,13 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Incorporar comunicados, destinatarios, confirmaciones y preferencias de notificación.
 - [x] Incorporar plantillas de aprobación versionadas, pasos, segregación, motivo y vencimiento.
 - [x] Incorporar outbox transaccional, consumo idempotente y actualización HTTP persistente.
-- [ ] Verificar CI de P03 y navegador con Reverb opcional.
+- [x] CI de P03 4/4, SHA 893cf8ba7673ac1b576d2509ea002c5ded312db3; integrada en main.
+- [ ] Prueba funcional de navegador con Reverb.
+
+## P04 — Administración e inventario
+
+- [x] Catálogos operativos y reutilización de organización.
+- [x] Solicitudes, aprobación segregada, recepción, entrega y reversión.
+- [x] Existencias por lote, reservas, consumo, retorno y kardex auditado.
+- [x] Pruebas automatizadas de aislamiento, cantidad, reintento y transición.
+- [ ] CI, prueba de navegador y aceptación operativa.

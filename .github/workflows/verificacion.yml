@@ -65,7 +65,7 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           sed 's/ force="true"//g' phpunit.xml > phpunit.pgsql.xml
-          php vendor/bin/pest --configuration=phpunit.pgsql.xml tests/Feature/DocumentosTest.php tests/Feature/VersionesDocumentalesTest.php tests/Feature/AlmacenamientoDocumentalTest.php tests/Feature/ComunicacionesTest.php
+          php vendor/bin/pest --configuration=phpunit.pgsql.xml tests/Feature/DocumentosTest.php tests/Feature/VersionesDocumentalesTest.php tests/Feature/AlmacenamientoDocumentalTest.php tests/Feature/ComunicacionesTest.php tests/Feature/AdministracionTest.php
           php artisan migrate --force
           php artisan migrate:rollback --step=1 --force
           php artisan migrate --force

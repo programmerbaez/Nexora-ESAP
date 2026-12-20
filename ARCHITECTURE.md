@@ -110,3 +110,7 @@ La comunicación empresarial se organiza en conversaciones con membresía explí
 El motor de aprobaciones fija la versión de plantilla, revisores ordenados y documento/versión opcional al crear una solicitud. Las decisiones requieren asignación vigente, orden de paso y segregación respecto al solicitante. Una solicitud vencida se cierra por el programador. Una aprobación de flujo no modifica automáticamente la versión documental ni sustituye las reglas de publicación.
 
 Los cambios críticos, la auditoría y la salida de eventos se confirman en la misma transacción. El programador procesa la outbox con clave única por destinatario/evento, y la bandeja vuelve a comprobar los permisos actuales. El cliente recupera mensajes persistentes por cursor y refresca las bandejas mediante HTTP; el transporte Reverb requiere una instalación y validación adicional.
+
+## Administración, compras e inventario
+
+P04 conserva las relaciones organizativas de P01 y los roles de módulo. `AmbitoOperativo` vuelve a comprobar membresía dentro de la transacción y serializa escrituras de la empresa, incluidas las operaciones de auditoría; claves foráneas compuestas impiden referencias cruzadas. Catálogos, solicitudes y kardex tienen responsabilidades separadas. `Inventario` es la frontera de escrituras para los futuros módulos, usa milésimas enteras y registra movimientos compensatorios en lugar de editar saldos históricos. Los documentos de soporte usan la política ACL P02 y no conceden permisos por enlace.

@@ -97,3 +97,9 @@
 - Comunicados persistidos con destinatarios, prioridad y confirmación; centro de avisos, preferencias y procesamiento idempotente de outbox.
 - Plantillas de aprobación versionadas, decisiones ordenadas, vencimiento, segregación y auditoría.
 - Interfaz integrada en Dashboard y actualización HTTP por cursor y canal privado opcional Reverb/Echo.
+
+## P04 — Administración e inventario
+
+- Catálogos operativos, solicitudes de compra/insumo con aprobación segregada, recepción y reversión.
+- Lotes, existencias, reservas, consumos y retornos idempotentes; kardex con actor y motivo.
+- Control RBAC y ámbito por empresa/departamento, documentos de soporte y acceso desde Dashboard.

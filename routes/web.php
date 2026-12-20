@@ -6,6 +6,7 @@ use App\Core\Empresas\Http\EmpresaController;
 use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
 use App\Core\Presentation\Http\Controllers\PortalController;
+use App\Modules\Administracion\Presentacion\AdministracionController;
 use App\Modules\Documentos\Presentacion\AlmacenesController;
 use App\Modules\Documentos\Presentacion\DropboxWebhookController;
 use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
@@ -51,6 +52,17 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('administracion')->name('administracion.')->middleware('throttle:120,1')->group(function () {
+            Route::get('/', [AdministracionController::class, 'index'])->name('index');
+            Route::get('/datos', [AdministracionController::class, 'datos'])->name('datos');
+            Route::post('/catalogos/{catalogo}', [AdministracionController::class, 'catalogo'])->name('catalogo.crear');
+            Route::put('/catalogos/{catalogo}/{id}', [AdministracionController::class, 'catalogo'])->whereNumber('id')->name('catalogo.editar');
+            Route::post('/solicitudes', [AdministracionController::class, 'solicitar'])->name('solicitar');
+            Route::post('/solicitudes/{id}/decision', [AdministracionController::class, 'decidir'])->whereNumber('id')->name('decidir');
+            Route::post('/solicitudes/{id}/cumplir', [AdministracionController::class, 'cumplir'])->whereNumber('id')->name('cumplir');
+            Route::post('/solicitudes/{id}/revertir', [AdministracionController::class, 'revertir'])->whereNumber('id')->name('revertir');
+            Route::post('/movimientos', [AdministracionController::class, 'mover'])->name('mover');
+        });
         Route::prefix('comunicaciones')->name('comunicaciones.')->middleware('throttle:120,1')->group(function () {
             Route::get('/', [ComunicacionesController::class, 'index'])->name('index');
             Route::get('/datos', [ComunicacionesController::class, 'datos'])->name('datos');

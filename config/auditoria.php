@@ -18,6 +18,9 @@ return [
         'contenido-documental' => ['estado' => 'escaneo', 'sha256' => 'sha256'],
         'plantilla' => ['version' => 'id'],
         'solicitud' => ['estado' => 'estado-aprobacion', 'paso' => 'id', 'decision' => 'decision-aprobacion'],
+        'catalogo-operativo' => ['activo' => 'booleano'],
+        'solicitud-compra' => ['estado' => 'estado-compra'],
+        'movimiento-inventario' => ['saldo' => 'cantidad', 'reservada' => 'cantidad', 'tipo' => 'tipo-movimiento'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [

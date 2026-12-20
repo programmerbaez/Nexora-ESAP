@@ -202,3 +202,7 @@ La descarga y la carga verifican los bytes tanto en disco local como en proveedo
 ## P03: comunicaciones internas
 
 Desde Dashboard → Comunicaciones se accede a mensajes directos, canales, comunicados, notificaciones y aprobaciones. La actualización HTTP automática funciona sin un servidor WebSocket. El programador ejecuta `php artisan nexora:comunicaciones-procesar` para procesar la outbox y vencimientos; también se puede invocar manualmente. Ver [guía de comunicaciones](docs/COMUNICACIONES.md).
+
+## P04: Administración e inventario
+
+Desde Dashboard → Administración e inventario se gestionan proveedores, unidades, artículos, almacenes, solicitudes y kardex. Se mantienen los catálogos organizativos existentes. Los módulos Administración, Compras e Inventarios se habilitan en la empresa y los permisos se asignan por membresía. Véase [guía operativa](docs/ADMINISTRACION.md).

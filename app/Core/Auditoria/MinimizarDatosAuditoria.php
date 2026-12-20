@@ -29,6 +29,9 @@ final class MinimizarDatosAuditoria
                 'rol' => in_array($valor, ['administrador', 'integrante'], true),
                 'estado-aprobacion' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'vencida'], true),
                 'decision-aprobacion' => in_array($valor, ['aprobar', 'rechazar'], true),
+                'cantidad' => is_int($valor) && $valor >= 0,
+                'estado-compra' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'recibida', 'entregada', 'revertida'], true),
+                'tipo-movimiento' => in_array($valor, ['entrada', 'consumo', 'reserva', 'liberacion', 'consumo-reservado', 'retorno', 'reversion'], true),
                 'estado' => in_array($valor, ['pendiente', 'lista', 'rechazada', 'fallida'], true),
                 default => false,
             };

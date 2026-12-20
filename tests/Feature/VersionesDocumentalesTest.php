@@ -4,6 +4,7 @@ use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Models\User;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -203,7 +204,7 @@ it('libera al purgar los contenidos históricos huérfanos y conserva los compar
 
 it('impide la modificación SQL de una revisión y conserva el historial al editar por la vía autorizada', function () {
     $consulta = DB::table('documentos_versiones')->where(['empresa_id' => $this->empresa->id, 'nodo_id' => $this->nodos['guia.txt'], 'numero' => 1]);
-    expect(fn () => DB::transaction(fn () => (clone $consulta)->update(['cambio' => 'Manipulación'])))->toThrow(\Illuminate\Database\QueryException::class);
+    expect(fn () => DB::transaction(fn () => (clone $consulta)->update(['cambio' => 'Manipulación'])))->toThrow(QueryException::class);
     $this->post($this->versiones, $this->segunda)->assertSessionHasNoErrors();
     $this->getJson($this->versiones)->assertOk()->assertJsonCount(2, 'versiones')
         ->assertJsonPath('versiones.1.cambio', 'Carga inicial');

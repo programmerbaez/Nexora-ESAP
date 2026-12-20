@@ -36,3 +36,36 @@ jobs:
       - run: npm run build
       - run: php vendor/bin/pint --test
       - run: composer test
+  documentos-postgresql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, pdo_pgsql, dom, curl, fileinfo, xml, zip
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Verificar documentos y migración en PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DB_PASSWORD"
+          export DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=55432 DB_DATABASE=nexora_pruebas DB_USERNAME=nexora DB_SSLMODE=disable DB_URL=
+          docker run --rm -d --name nexora-postgresql-ci -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_USER="$DB_USERNAME" -e POSTGRES_DB="$DB_DATABASE" postgres:17
+          trap 'docker stop nexora-postgresql-ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 60); do
+            if docker exec nexora-postgresql-ci pg_isready -U "$DB_USERNAME" -d "$DB_DATABASE"; then break; fi
+            sleep 1
+          done
+          docker exec nexora-postgresql-ci pg_isready -U "$DB_USERNAME" -d "$DB_DATABASE"
+          cp .env.example .env
+          php artisan key:generate
+          sed 's/ force="true"//g' phpunit.xml > phpunit.pgsql.xml
+          php vendor/bin/pest --configuration=phpunit.pgsql.xml tests/Feature/DocumentosTest.php tests/Feature/VersionesDocumentalesTest.php tests/Feature/AlmacenamientoDocumentalTest.php
+          php artisan migrate --force
+          php artisan migrate:rollback --step=1 --force
+          php artisan migrate --force

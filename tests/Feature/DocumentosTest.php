@@ -6,6 +6,7 @@ use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Models\User;
 use App\Modules\Documentos\Aplicacion\AccesoDocumental;
+use App\Modules\Documentos\Aplicacion\AnalizadorDocumental;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -228,7 +229,7 @@ it('analiza contenidos únicos en cuarentena con aislamiento, rechazo y reintent
         'version' => 1, 'cambio' => 'Publicar', 'control' => ['estado' => 'vigente'],
     ])->assertUnprocessable()->assertJsonValidationErrors('control.estado');
 
-    $analizador = $this->mock(\App\Modules\Documentos\Aplicacion\AnalizadorDocumental::class);
+    $analizador = $this->mock(AnalizadorDocumental::class);
     $analizador->shouldReceive('analizar')->times(3)->andReturnUsing(fn ($flujo) => match (stream_get_contents($flujo)) {
         $contenidos['claro.txt'] => 'limpio',
         $contenidos['bloqueado.txt'] => 'rechazado',

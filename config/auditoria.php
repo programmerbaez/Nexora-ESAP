@@ -14,12 +14,13 @@ return [
         'permiso-modulo' => ['rol' => 'rol-modulo'],
         'logo' => ['configurado' => 'booleano'],
         'exportacion' => ['estado' => 'estado'],
-        'documento' => ['padre_id' => 'uuid', 'bytes' => 'id', 'cuota' => 'id', 'nivel' => 'documental', 'estado' => 'escaneo', 'user_id' => 'id', 'favorito' => 'booleano'],
+        'documento' => ['padre_id' => 'uuid', 'bytes' => 'id', 'cuota' => 'id', 'nivel' => 'documental', 'estado' => 'escaneo', 'user_id' => 'id', 'favorito' => 'booleano', 'version' => 'id', 'sha256' => 'sha256', 'estado_documental' => 'estado-documental', 'ruta_ids' => 'uuid-lista'],
+        'contenido-documental' => ['estado' => 'escaneo', 'sha256' => 'sha256'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [
         'incorporacion', 'administracion', 'asignacion', 'revocacion', 'reactivacion',
         'consulta', 'solicitud', 'procesamiento', 'retencion', 'correccion',
-        'purga', 'escaneo', 'aprobacion', 'traslado', 'restauracion', 'eliminacion',
+        'purga', 'escaneo', 'integridad', 'renombrado', 'aprobacion', 'traslado', 'restauracion', 'eliminacion',
     ],
 ];

@@ -22,10 +22,7 @@ final class AlmacenEnrutado implements AlmacenDocumental
 
     public function texto(int $empresa, string $blob, int $limite): string
     {
-        $flujo = $this->operar($empresa, 'leer', fn ($proveedor) => $proveedor->leer($this->ruta($empresa, $blob)));
-        if (! is_resource($flujo)) {
-            throw new ErrorAlmacen('contenido_ausente');
-        }
+        $flujo = $this->flujoVerificado($empresa, $blob);
         try {
             return (string) stream_get_contents($flujo, $limite + 1);
         } finally {
@@ -64,18 +61,7 @@ final class AlmacenEnrutado implements AlmacenDocumental
 
     public function respuesta(int $empresa, string $blob, string $nombre, string $mime, bool $previa): StreamedResponse
     {
-        $tipo = $this->fabrica->principal($empresa);
-        $flujo = $this->operar($empresa, 'leer', fn ($proveedor) => $proveedor->leer($this->ruta($empresa, $blob)));
-        abort_unless(is_resource($flujo), 404);
-        if ($tipo !== 'local') {
-            $registro = DB::table('documentos_blobs')->where(['empresa_id' => $empresa, 'id' => $blob])->first();
-            try {
-                $flujo = self::verificarCopia($flujo, (int) $registro->bytes, $registro->sha256);
-            } catch (ErrorAlmacen $error) {
-                $this->registrarError($empresa, $tipo, 'verificar_lectura', $error);
-                throw $error;
-            }
-        }
+        $flujo = $this->flujoVerificado($empresa, $blob);
         $respuesta = response()->stream(function () use ($flujo) {
             try {
                 fpassthru($flujo);
@@ -95,6 +81,26 @@ final class AlmacenEnrutado implements AlmacenDocumental
         ));
 
         return $respuesta;
+    }
+
+    public function flujoVerificado(int $empresa, string $blob)
+    {
+        $registro = DB::table('documentos_blobs')->where(['empresa_id' => $empresa, 'id' => $blob])->first();
+        if (! $registro) {
+            throw new ErrorAlmacen('contenido_ausente');
+        }
+
+        $flujo = $this->operar($empresa, 'leer', fn ($proveedor) => $proveedor->leer($this->ruta($empresa, $blob)));
+        if (! is_resource($flujo)) {
+            throw new ErrorAlmacen('contenido_ausente');
+        }
+
+        try {
+            return self::verificarCopia($flujo, (int) $registro->bytes, $registro->sha256);
+        } catch (ErrorAlmacen $error) {
+            $this->registrarError($empresa, $this->fabrica->principal($empresa), 'verificar_lectura', $error);
+            throw $error;
+        }
     }
 
     public static function verificarCopia($flujo, int $bytes, string $huella)

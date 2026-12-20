@@ -103,7 +103,7 @@
 ## P00 — Alineación del plan maestro
 
 - [x] Incorporar configuración de CI para tres sistemas operativos.
-- [ ] Ejecutar CI y verificar resultados.
+- [x] Ejecutar CI y verificar resultados de P01: ejecución 50670217286, éxito en Ubuntu, macOS y Windows.
 - [ ] Revisar P01 y P02 contra los criterios del plan maestro.
 
 Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
@@ -116,4 +116,14 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Corregir la configuración de rutas de Inertia para respetar `resources/js/pages` en Linux.
 - [x] Validar sintaxis PHP y tipos TypeScript.
 - [ ] Ejecutar Pest, Pint, Vite, pruebas de navegador y migraciones SQLite/PostgreSQL; entorno local sin extensiones PHP requeridas y dependencias nativas de Linux.
-- [ ] Confirmar CI de P00/P01 y validar los criterios restantes del plan maestro antes de cerrar P01.
+- [x] Confirmar CI de P01: 71 pruebas y 1142 aserciones por plataforma, SHA 36d6b3b5789ed351c98252f82bb46665cec395b4.
+
+
+## P02 — Documentos y auditoría
+
+- [x] Verificar las copias locales y remotas antes de entrega y publicación, incluso por deduplicación.
+- [x] Enriquecer auditoría con versión, huella, estado y ruta lógica de traslado por UUID; registrar rechazos de descarga autorizada.
+- [x] Proteger revisiones contra UPDATE SQL y bloquear publicación de contenidos en cuarentena.
+- [x] Incorporar analizador ClamAV opcional, lote programado, resultado técnico y reintento persistente.
+- [x] Añadir pruebas de regresión e integración con analizador simulado.
+- [ ] Validar P02 en CI y migraciones PostgreSQL; verificar ClamAV y proveedores externos reales antes de producción.

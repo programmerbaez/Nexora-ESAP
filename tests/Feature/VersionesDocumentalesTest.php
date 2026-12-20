@@ -200,3 +200,22 @@ it('libera al purgar los contenidos históricos huérfanos y conserva los compar
         ->and(Storage::disk('documentos')->allFiles())->toHaveCount(1)
         ->and($this->get($this->base.'/'.$copia->id.'/descargar')->assertOk()->streamedContent())->toBe($this->original);
 });
+
+it('impide la modificación SQL de una revisión y conserva el historial al editar por la vía autorizada', function () {
+    $consulta = DB::table('documentos_versiones')->where(['empresa_id' => $this->empresa->id, 'nodo_id' => $this->nodos['guia.txt'], 'numero' => 1]);
+    expect(fn () => DB::transaction(fn () => (clone $consulta)->update(['cambio' => 'Manipulación'])))->toThrow(\Illuminate\Database\QueryException::class);
+    $this->post($this->versiones, $this->segunda)->assertSessionHasNoErrors();
+    $this->getJson($this->versiones)->assertOk()->assertJsonCount(2, 'versiones')
+        ->assertJsonPath('versiones.1.cambio', 'Carga inicial');
+});
+
+it('registra la aprobación y requiere un nuevo control cuando cambian los bytes de una versión vigente', function () {
+    $this->post($this->versiones, [
+        'version' => 1, 'cambio' => 'Aprobar procedimiento',
+        'control' => ['estado' => 'vigente'],
+    ])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('auditoria_eventos', ['empresa_id' => $this->empresa->id, 'recurso_id' => $this->nodos['guia.txt'], 'accion' => 'aprobacion']);
+    $this->post($this->versiones, [...$this->segunda, 'version' => 2])->assertSessionHasNoErrors();
+    $this->getJson($this->versiones)->assertOk()->assertJsonPath('versiones.0.control.estado', 'borrador')
+        ->assertJsonPath('versiones.1.control.estado', 'vigente');
+});

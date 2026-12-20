@@ -5,6 +5,7 @@ namespace App\Modules\Documentos\Aplicacion;
 use App\Core\Auditoria\AccionAuditoria;
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
+use App\Core\Auditoria\ResultadoAuditoria;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use stdClass;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class RepositorioDocumental
 {
@@ -72,6 +74,7 @@ final class RepositorioDocumental
                 $nodo = $this->crearNodo($vigente, $destino, $entrada['nombre'], $blob->id);
                 $this->registrar($contexto, AccionAuditoria::Creacion, $nodo, despues: [
                     'padre_id' => $destino, 'bytes' => $entrada['bytes'], 'estado' => $blob->estado,
+                    'version' => 1, 'sha256' => $entrada['huella'], 'ruta_ids' => $this->rutaIds($vigente->empresa(), $destino),
                 ]);
             }
         });
@@ -126,7 +129,7 @@ final class RepositorioDocumental
                 throw ValidationException::withMessages(['archivos' => 'La carga supera la cuota de la empresa.']);
             }
             $id = (string) Str::uuid();
-            $estado = config('documentos.cuarentena') ? 'cuarentena' : 'limpio';
+            $estado = (config('documentos.cuarentena') || config('documentos.analizador.activo')) ? 'cuarentena' : 'limpio';
             $this->blobs($vigente->empresa())->insert([
                 'id' => $id, 'empresa_id' => $vigente->empresa(), 'sha256' => $entrada['huella'],
                 'bytes' => $entrada['bytes'], 'mime' => $entrada['mime'], 'estado' => $estado,
@@ -136,8 +139,8 @@ final class RepositorioDocumental
                 throw new RuntimeException('No se pudo abrir el archivo recibido.');
             }
             try {
-                $this->almacen->guardar($vigente->empresa(), $id, $flujo);
                 $nuevos[] = $this->almacen->retiro($vigente->empresa(), $id);
+                $this->almacen->guardar($vigente->empresa(), $id, $flujo);
             } finally {
                 if (is_resource($flujo)) {
                     fclose($flujo);
@@ -145,6 +148,10 @@ final class RepositorioDocumental
             }
             $blob = (object) ['id' => $id, 'estado' => $estado];
         }
+
+        // Comprueba también el contenido deduplicado antes de publicar un nodo.
+        $verificado = $this->almacen->flujoVerificado($vigente->empresa(), $blob->id);
+        fclose($verificado);
 
         return $blob;
     }
@@ -187,6 +194,14 @@ final class RepositorioDocumental
                 $blob = $this->almacenar($vigente, $entrada, $nuevos);
                 $actualizacion['blob_id'] = $blob->id;
                 $huella = $entrada['huella'];
+                // Una revisión de bytes nunca hereda aprobación de una revisión anterior.
+                if (! isset($datos['control'])) {
+                    $control = json_decode($nodo->control, true);
+                    if (in_array($control['estado'], ['aprobado', 'vigente'], true)) {
+                        $control['estado'] = 'borrador';
+                        $actualizacion['control'] = json_encode($control, JSON_THROW_ON_ERROR);
+                    }
+                }
             } elseif (isset($datos['restaurar'])) {
                 $origen = HistorialDocumental::consulta($empresa)->where('nodo_id', $id)->where('numero', $datos['restaurar'])->firstOrFail();
                 $blob = $this->blobs($empresa)->where('id', $origen->blob_id)->firstOrFail();
@@ -207,10 +222,24 @@ final class RepositorioDocumental
                     throw ValidationException::withMessages(['version' => 'No se pudo verificar la integridad del contenido.']);
                 }
             }
+            if (isset($datos['control']) && in_array($datos['control']['estado'], ['aprobado', 'vigente'], true)) {
+                $contenido = $this->blobs($empresa)->where('id', $actualizacion['blob_id'] ?? $nodo->blob_id)->firstOrFail();
+                if ($contenido->estado !== 'limpio') {
+                    throw ValidationException::withMessages(['control.estado' => 'El contenido debe superar el control de seguridad antes de su aprobación.']);
+                }
+                $verificado = $this->almacen->flujoVerificado($empresa, $contenido->id);
+                fclose($verificado);
+            }
             $vigente->consulta()->where('id', $id)->update($actualizacion);
             HistorialDocumental::registrar($vigente, $id, $cambio);
-            $this->registrar($contexto, isset($origen) ? AccionAuditoria::Restauracion : AccionAuditoria::Modificacion, $id,
-                ['version' => $nodo->version], ['version' => $nodo->version + 1]);
+            $estadoAnterior = json_decode($nodo->control, true)['estado'];
+            $estadoNuevo = isset($actualizacion['control']) ? json_decode($actualizacion['control'], true)['estado'] : $estadoAnterior;
+            $accion = isset($origen) ? AccionAuditoria::Restauracion :
+                (isset($datos['control']) && in_array($estadoNuevo, ['aprobado', 'vigente'], true) && $estadoNuevo !== $estadoAnterior
+                    ? AccionAuditoria::Aprobacion : AccionAuditoria::Modificacion);
+            $this->registrar($contexto, $accion, $id,
+                ['version' => (int) $nodo->version, 'estado_documental' => $estadoAnterior],
+                ['version' => $nodo->version + 1, 'estado_documental' => $estadoNuevo, ...(isset($huella) ? ['sha256' => $huella] : [])]);
         });
     }
 
@@ -246,7 +275,10 @@ final class RepositorioDocumental
             if ($nodo->blob_id || $nodo->nombre !== $datos['nombre']) {
                 HistorialDocumental::registrar($vigente, $id, $nodo->blob_id ? 'Edición de metadatos' : 'Cambio de nombre de carpeta');
             }
-            $this->registrar($contexto, AccionAuditoria::Modificacion, $id);
+            $this->registrar($contexto, AccionAuditoria::Modificacion, $id,
+                ['version' => (int) $nodo->version, 'padre_id' => $nodo->padre_id],
+                ['version' => (int) $nodo->version + ($nodo->blob_id ? 1 : 0), 'padre_id' => $nodo->padre_id],
+                $nodo->nombre !== $datos['nombre'] ? 'renombrado' : 'administracion');
         });
     }
 
@@ -267,7 +299,9 @@ final class RepositorioDocumental
                     'padre_id' => $destino, 'nombre' => $nombre, 'nombre_clave' => mb_strtolower($nombre), 'updated_at' => now(),
                 ]);
                 HistorialDocumental::registrar($vigente, $id, 'Cambio de ubicación');
-                $this->registrar($contexto, AccionAuditoria::Movimiento, $id, ['padre_id' => $nodo->padre_id], ['padre_id' => $destino]);
+                $this->registrar($contexto, AccionAuditoria::Movimiento, $id,
+                    ['padre_id' => $nodo->padre_id, 'version' => (int) $nodo->version, 'ruta_ids' => $this->rutaIds($vigente->empresa(), $nodo->padre_id)],
+                    ['padre_id' => $destino, 'version' => (int) $nodo->version + ($nodo->blob_id ? 1 : 0), 'ruta_ids' => $this->rutaIds($vigente->empresa(), $destino)], 'traslado');
 
                 return;
             }
@@ -303,7 +337,7 @@ final class RepositorioDocumental
             }
             $vigente->consulta()->where('id', $id)->update(['eliminado_en' => $restaurar ? null : now(), 'updated_at' => now()]);
             $this->registrar($contexto, $restaurar ? AccionAuditoria::Restauracion : AccionAuditoria::Eliminacion, $id,
-                ['padre_id' => $nodo->padre_id], ['padre_id' => $nodo->padre_id], $restaurar ? 'restauracion' : 'eliminacion');
+                ['padre_id' => $nodo->padre_id, 'version' => (int) $nodo->version], ['padre_id' => $nodo->padre_id, 'version' => (int) $nodo->version], $restaurar ? 'restauracion' : 'eliminacion');
         });
     }
 
@@ -340,18 +374,35 @@ final class RepositorioDocumental
 
     public function responder(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, bool $previa): StreamedResponse
     {
-        return $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $previa) {
+        $resultado = $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $previa) {
             $nodo = $vigente->exigir($id);
             $blob = $nodo->blob_id ? $this->blobs($vigente->empresa())->where('id', $nodo->blob_id)->first() : null;
             abort_unless($blob, 404);
-            abort_unless($blob->estado === 'limpio', 423, 'El contenido no está disponible por el control de seguridad.');
+            $accion = $previa ? AccionAuditoria::Acceso : AccionAuditoria::Descarga;
+            $datos = ['version' => (int) $nodo->version, 'sha256' => $blob->sha256, 'estado' => $blob->estado];
+            if ($blob->estado !== 'limpio') {
+                $this->registrar($contexto, $accion, $id, despues: $datos, motivo: 'escaneo', resultado: ResultadoAuditoria::Denegado);
+
+                return new HttpException(423, 'El contenido no está disponible por el control de seguridad.');
+            }
             abort_if($previa && ! in_array($blob->mime, config('documentos.vista_previa'), true), 415, 'Este formato solo admite descarga.');
-            $respuesta = $this->almacen->respuesta($vigente->empresa(), $blob->id, $nodo->nombre, $blob->mime, $previa);
+            try {
+                $respuesta = $this->almacen->respuesta($vigente->empresa(), $blob->id, $nodo->nombre, $blob->mime, $previa);
+            } catch (ErrorAlmacen $error) {
+                $this->registrar($contexto, $accion, $id, despues: $datos, motivo: 'integridad', resultado: ResultadoAuditoria::Error);
+
+                return $error;
+            }
             $this->personal($vigente, $id, ['accedido_en' => now()]);
-            $this->registrar($contexto, $previa ? AccionAuditoria::Acceso : AccionAuditoria::Descarga, $id);
+            $this->registrar($contexto, $accion, $id, despues: $datos);
 
             return $respuesta;
         });
+        if ($resultado instanceof \Throwable) {
+            throw $resultado;
+        }
+
+        return $resultado;
     }
 
     public function configurarCuota(AccesoDocumental $acceso, ContextoAuditoria $contexto, int $bytes): void
@@ -389,7 +440,7 @@ final class RepositorioDocumental
                     $blobs[$blob] = true;
                 }
                 $vigente->consulta()->where('id', $nodo->id)->delete();
-                $this->registrar($contexto, AccionAuditoria::Eliminacion, $nodo->id, motivo: 'purga');
+                $this->registrar($contexto, AccionAuditoria::Eliminacion, $nodo->id, ['padre_id' => $nodo->padre_id, 'version' => (int) $nodo->version], motivo: 'purga');
                 if ($nodo->blob_id) {
                     $blobs[$nodo->blob_id] = true;
                 }
@@ -452,11 +503,14 @@ final class RepositorioDocumental
                 return false;
             }
 
-            $consulta->update(['estado' => $estado]);
+            $consulta->update(['estado' => $estado, 'escaneo_reintentar_en' => null]);
+            $this->auditoria->registrar($contexto, 'documentos', $estado === 'limpio' ? AccionAuditoria::Aprobacion : AccionAuditoria::Modificacion,
+                'contenido-documental', $blob, 'escaneo', ['estado' => 'cuarentena'], ['estado' => $estado, 'sha256' => $huella]);
             $nodos = DB::table('documentos_nodos')->where(['empresa_id' => $empresa, 'blob_id' => $blob])->cursor();
             foreach ($nodos as $nodo) {
                 $accion = $estado === 'limpio' ? AccionAuditoria::Aprobacion : AccionAuditoria::Modificacion;
-                $this->registrar($contexto, $accion, $nodo->id, ['estado' => 'cuarentena'], ['estado' => $estado], 'escaneo');
+                $this->registrar($contexto, $accion, $nodo->id, ['estado' => 'cuarentena'],
+                    ['estado' => $estado, 'sha256' => $huella, 'version' => (int) $nodo->version], 'escaneo');
             }
 
             return true;
@@ -540,8 +594,20 @@ final class RepositorioDocumental
         DB::table('documentos_personales')->upsert([[...$claves, ...$valores]], array_keys($claves), array_keys($valores));
     }
 
-    private function registrar(ContextoAuditoria $contexto, AccionAuditoria $accion, int|string $id, array $antes = [], array $despues = [], string $motivo = 'administracion'): void
+    private function rutaIds(int $empresa, ?string $padre): array
     {
-        $this->auditoria->registrar($contexto, 'documentos', $accion, 'documento', $id, $motivo, $antes, $despues);
+        $ruta = [];
+        while ($padre !== null) {
+            abort_if(in_array($padre, $ruta, true), 409);
+            $ruta[] = $padre;
+            $padre = DB::table('documentos_nodos')->where(['empresa_id' => $empresa, 'id' => $padre])->firstOrFail()->padre_id;
+        }
+
+        return array_reverse($ruta);
+    }
+
+    private function registrar(ContextoAuditoria $contexto, AccionAuditoria $accion, int|string $id, array $antes = [], array $despues = [], string $motivo = 'administracion', ResultadoAuditoria $resultado = ResultadoAuditoria::Exito): void
+    {
+        $this->auditoria->registrar($contexto, 'documentos', $accion, 'documento', $id, $motivo, $antes, $despues, $resultado);
     }
 }

@@ -194,3 +194,7 @@ Consulta [el seguimiento por fases](docs/PLAN-MAESTRO.md). GitHub Actions ejecut
 ## P01: permisos operativos
 
 Ejecuta `php artisan migrate` antes de usar esta versión. En Organización → Membresías empresariales → Permisos por módulo, un administrador con contraseña confirmada recientemente puede asignar lector, operador, supervisor o auditor a un integrante. Los permisos se limitan a módulos habilitados y al departamento del cargo. Los integrantes existentes conservan su acceso al núcleo y a documentos, pero no reciben permisos operativos automáticamente. Los módulos pendientes no se presentan como operativos. La pantalla de inicio privada identifica el rol y ofrece acceso al asistente de incorporación a los administradores de plataforma autorizados.
+
+### P02: integridad y análisis de documentos
+
+La descarga y la carga verifican los bytes tanto en disco local como en proveedores remotos. Las versiones cuentan con protección SQL contra edición y la bitácora incluye versión, huella y resultado. El análisis opcional mediante ClamAV mantiene la cuarentena ante errores, y no necesita instalarse para el funcionamiento documental básico. Consulta [configuración, límites y pruebas](docs/ALMACENAMIENTO_DOCUMENTAL.md#p02-seguridad-de-contenido-y-análisis-opcional).

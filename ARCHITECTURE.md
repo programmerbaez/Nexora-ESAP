@@ -96,3 +96,9 @@ Las conexiones guardan secretos cifrados por empresa. El flujo OAuth de Dropbox 
 ## P01 — Roles operativos por módulo
 
 `PermisosModulo` define los roles lector, operador, supervisor y auditor. La política `EmpresaPolicy::operarModulo` verifica membresía vigente, módulo habilitado y acción. Los integrantes requieren un departamento asignado mediante cargo y el identificador del departamento del recurso debe proceder de la base de datos, no de la solicitud. Para consultas de listas se debe filtrar primero por empresa y departamento. Los administradores empresariales pueden operar en toda su empresa; los administradores de plataforma no reciben acceso implícito. Los roles de módulo no sustituyen la administración de la organización ni los permisos documentales existentes. Las fases operativas deberán aplicar esta política en cada caso de uso, exportación y trabajo de cola; todavía no existen sus endpoints.
+
+## P02 — Integridad y seguridad del repositorio documental
+
+El enrutador verifica tamaño y SHA-256 en una copia temporal antes de entregar el archivo, incluso con proveedor local. Se verifica también la persistencia de nuevas cargas y la deduplicación antes de publicar metadatos. Las revisiones se protegen contra actualizaciones SQL ordinarias sin impedir la purga autorizada. Los eventos documentales incluyen número de versión, huella, estados y resultado; las rutas de movimiento usan UUID de carpetas para minimizar información sensible.
+
+El contrato `AnalizadorDocumental` permite reemplazar ClamAV sin alterar el repositorio. El programador procesa lotes de pendientes con reintento persistente, no utiliza un shell y solo registra veredictos definitivos mediante el servicio existente. El hash se valida antes y después del análisis. La configuración, el alcance de contenidos históricos y los requisitos del despliegue se describen en [ALMACENAMIENTO_DOCUMENTAL.md](docs/ALMACENAMIENTO_DOCUMENTAL.md).

@@ -82,3 +82,11 @@
 - Añadidos la portada pública en español, las páginas de error y el endpoint de salud.
 - Configurados SQLite para uso local y PostgreSQL para producción.
 - Añadidas pruebas de integración con Pest y documentación de arquitectura, seguridad y progreso.
+
+## P02 — Documentos y auditoría
+
+- Verificación de tamaño y SHA-256 en cargas, deduplicación y descargas de todos los proveedores.
+- Protección SQL incremental contra edición de versiones y control de publicación de contenidos en cuarentena.
+- Auditoría de versión, huella, rutas lógicas mediante UUID y rechazos de seguridad de descargas autorizadas.
+- Analizador opcional ClamAV con proceso sin shell, cuarentena, dictamen auditado y reintento persistente.
+- Nuevas pruebas de integridad local, estados de análisis, aislamiento e inmutabilidad.

@@ -9,6 +9,11 @@ return [
     'cuota_bytes' => (int) env('DOCUMENTOS_CUOTA_BYTES', 1073741824),
     'maximo_kb' => (int) env('DOCUMENTOS_MAXIMO_KB', 20480),
     'cuarentena' => (bool) env('DOCUMENTOS_CUARENTENA', false),
+    'analizador' => [
+        'activo' => (bool) env('DOCUMENTOS_ESCANEO_AUTOMATICO', false),
+        'ejecutable' => env('DOCUMENTOS_CLAMSCAN', 'clamscan'),
+        'tiempo' => (int) env('DOCUMENTOS_ESCANEO_TIMEOUT', 60),
+    ],
     'tipos' => [
         'application/pdf' => ['pdf'],
         'image/png' => ['png'],

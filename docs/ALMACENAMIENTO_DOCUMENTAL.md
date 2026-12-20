@@ -58,3 +58,29 @@ php artisan nexora:documentos-migrar ID_EMPRESA ID_ADMINISTRADOR PROVEEDOR
 | Dropbox | HTTP simulado para autorización, estado, PKCE, renovación, revocación, webhook, cursor y límites. | Pendiente con cuenta real. |
 | Amazon S3 | SDK oficial con respuestas simuladas para escritura condicional, lectura, listado paginado y borrado. Avisos, migración y reconciliación en pruebas controladas. | Pendiente con bucket real. |
 | MinIO | SDK oficial con respuestas simuladas y URL de acceso por ruta. Aviso Bearer verificado con solicitudes controladas. | Pendiente con instancia real. |
+
+## P02: seguridad de contenido y análisis opcional
+
+Cada carga, incluso si reutiliza bytes existentes, verifica tamaño y SHA-256 antes de publicar el nodo. Las descargas locales y remotas se entregan desde una copia temporal verificada; no se exponen rutas físicas ni enlaces directos al proveedor. Una alteración produce 409 y un evento de error con versión y huella. Los rechazos de archivos en cuarentena devuelven 423 y quedan registrados para integrantes con acceso vigente al recurso, sin registrar identificadores arbitrarios de empresas ajenas.
+
+Para activar el análisis automático, instala ClamAV y mantén las firmas actualizadas con FreshClam **en el equipo que ejecuta el programador de Laravel**. El binario es externo e independiente de Composer. Configura:
+
+```dotenv
+DOCUMENTOS_ESCANEO_AUTOMATICO=true
+DOCUMENTOS_CLAMSCAN=clamscan
+DOCUMENTOS_ESCANEO_TIMEOUT=60
+```
+
+Si el binario no está en PATH, indica su ruta absoluta propia de la instalación. El programador analiza hasta 10 contenidos por minuto sin superponer sus ejecuciones programadas. También se puede ejecutar manualmente:
+
+```sh
+php artisan nexora:documentos-escanear ID_EMPRESA --limite=10
+```
+
+Omitir ID_EMPRESA revisa pendientes de todas las empresas. El límite máximo es 50. La copia temporal de cada análisis se verifica contra el catálogo y se retira al finalizar. Se invoca el ejecutable sin shell ni nombres aportados por usuarios. Solo los códigos 0 (limpio) y 1 (rechazado) hacen avanzar el estado tras comprobar nuevamente la huella. Errores, tiempos agotados, contenido alterado o inaccesible mantienen la cuarentena, registran el resultado mínimo y aplazan el reintento cinco minutos. Se solicitan alertas de límites superados y de contenido cifrado. Consulta [ClamAV](https://docs.clamav.net/manual/Usage/Scanning.html) para instalar y administrar el motor y sus firmas.
+
+La configuración por defecto no exige ClamAV; conserva el funcionamiento offline anterior. Activar el análisis exige un motor operativo; los nuevos contenidos únicos quedan en cuarentena aunque DOCUMENTOS_CUARENTENA sea false. **Los contenidos históricos marcados como limpios no se reclasifican automáticamente**, ni los duplicados de ellos se vuelven a escanear: planifica un análisis de la colección histórica antes de confiar en ese estado. El dictamen manual de consola sigue reservado a operadores de confianza. El estado limpio no garantiza ausencia de malware. No se conectó un ClamAV real en esta entrega; se comprueba el flujo mediante un analizador simulado.
+
+Las versiones no admiten UPDATE ordinario en SQLite y PostgreSQL; la purga autorizada conserva el comportamiento previo. Se mantiene la restauración como una nueva versión con el control vigente. Una carga nueva sin control explícito vuelve a borrador cuando sustituye una versión aprobada/vigente. Las publicaciones requieren bytes limpios y verificados. La aprobación formal con múltiples participantes corresponde a P03.
+
+La bitácora conserva versión, SHA-256, estado, resultado y, en traslados, la jerarquía de carpetas por UUID. Los nombres y rutas legibles permanecen en el historial sujeto a permisos, mientras que auditoría conserva identificadores mínimos aun después de purgar. No se almacenan bytes ni nombres de archivos en la cadena. Para descarga no se generan URLs bearer: se mantienen las rutas autenticadas del ERP y se comprueba el acceso actual en cada solicitud.

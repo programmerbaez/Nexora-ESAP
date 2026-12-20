@@ -191,3 +191,59 @@ it('oculta el contenido de carpetas eliminadas y bloquea relaciones físicas ent
     $this->assertDatabaseMissing('documentos_nodos', ['id' => $nodo->id]);
     $this->assertDatabaseMissing('documentos_blobs', ['id' => $nodo->blob_id]);
 });
+
+it('bloquea descargas locales manipuladas y registra la versión y el resultado sin entregar bytes', function () {
+    $contenido = 'Documento privado verificable.';
+    $this->post($this->base.'/cargas', ['archivos' => [UploadedFile::fake()->createWithContent('seguro.txt', $contenido)]])
+        ->assertSessionHasNoErrors();
+    $nodo = nodoDocumental($this->empresa, 'seguro.txt');
+    $disco = Storage::disk('documentos');
+    $disco->put($disco->allFiles()[0], str_repeat('x', strlen($contenido)));
+    $this->get($this->base.'/'.$nodo->id.'/descargar')->assertConflict();
+
+    $evento = app(RegistroAuditoria::class)->eventos($this->empresa->id)->where('recurso_id', $nodo->id)
+        ->where('accion', 'descarga')->sole();
+    expect($evento->resultado)->toBe('error')
+        ->and(json_decode($evento->datos, true)['despues']['version'])->toBe(1)
+        ->and(json_decode($evento->datos, true)['despues']['sha256'])->toBe(hash('sha256', $contenido));
+    $this->post($this->base.'/cargas', ['archivos' => [UploadedFile::fake()->createWithContent('duplicado.txt', $contenido)]])
+        ->assertConflict();
+    $this->assertDatabaseMissing('documentos_nodos', ['empresa_id' => $this->empresa->id, 'nombre' => 'duplicado.txt']);
+    expect(app(RegistroAuditoria::class)->verificar($this->empresa->id))->toBeTrue();
+});
+
+it('analiza contenidos únicos en cuarentena con aislamiento, rechazo y reintento ante errores', function () {
+    config(['documentos.analizador.activo' => true]);
+    $this->freezeTime();
+    $contenidos = ['claro.txt' => 'Documento limpio de prueba.', 'bloqueado.txt' => 'Contenido marcado por el analizador.', 'pendiente.txt' => 'Contenido sin dictamen disponible.'];
+    foreach ($contenidos as $nombre => $contenido) {
+        $this->post($this->base.'/cargas', ['archivos' => [UploadedFile::fake()->createWithContent($nombre, $contenido)]])
+            ->assertSessionHasNoErrors();
+    }
+    $limpio = nodoDocumental($this->empresa, 'claro.txt');
+    $rechazado = nodoDocumental($this->empresa, 'bloqueado.txt');
+    $pendiente = nodoDocumental($this->empresa, 'pendiente.txt');
+    $this->get($this->base.'/'.$limpio->id.'/descargar')->assertStatus(423);
+    $this->postJson($this->base.'/'.$limpio->id.'/versiones', [
+        'version' => 1, 'cambio' => 'Publicar', 'control' => ['estado' => 'vigente'],
+    ])->assertUnprocessable()->assertJsonValidationErrors('control.estado');
+
+    $analizador = $this->mock(\App\Modules\Documentos\Aplicacion\AnalizadorDocumental::class);
+    $analizador->shouldReceive('analizar')->times(3)->andReturnUsing(fn ($flujo) => match (stream_get_contents($flujo)) {
+        $contenidos['claro.txt'] => 'limpio',
+        $contenidos['bloqueado.txt'] => 'rechazado',
+        default => 'error',
+    });
+    $this->artisan('nexora:documentos-escanear', ['empresa' => (string) $this->otra->id])->assertExitCode(0);
+    $this->artisan('nexora:documentos-escanear', ['empresa' => (string) $this->empresa->id])->assertExitCode(1);
+    $this->assertDatabaseHas('documentos_blobs', ['id' => $limpio->blob_id, 'estado' => 'limpio']);
+    $this->assertDatabaseHas('documentos_blobs', ['id' => $rechazado->blob_id, 'estado' => 'rechazado']);
+    $this->assertDatabaseHas('documentos_blobs', ['id' => $pendiente->blob_id, 'estado' => 'cuarentena']);
+    $this->get($this->base.'/'.$limpio->id.'/descargar')->assertOk();
+    $this->get($this->base.'/'.$rechazado->id.'/descargar')->assertStatus(423);
+    $this->get($this->base.'/'.$pendiente->id.'/descargar')->assertStatus(423);
+    $this->artisan('nexora:documentos-escanear', ['empresa' => (string) $this->empresa->id])->assertExitCode(0);
+    $this->assertDatabaseHas('auditoria_eventos', ['empresa_id' => $this->empresa->id, 'recurso_id' => $pendiente->blob_id, 'resultado' => 'error']);
+    $this->assertDatabaseHas('auditoria_eventos', ['empresa_id' => $this->empresa->id, 'recurso_id' => $limpio->id, 'resultado' => 'denegado', 'accion' => 'descarga']);
+    expect(app(RegistroAuditoria::class)->verificar($this->empresa->id))->toBeTrue();
+});

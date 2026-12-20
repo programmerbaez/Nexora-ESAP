@@ -3,6 +3,7 @@
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Modelos\Empresa;
+use App\Modules\Documentos\Aplicacion\EscanearDocumentos;
 use App\Modules\Documentos\Aplicacion\GestionAlmacenes;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
 use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
@@ -67,6 +68,29 @@ Artisan::command('nexora:documentos-seguridad {empresa} {blob?} {--veredicto=} {
 
     return 0;
 })->purpose('Lista la cuarentena documental o registra el resultado de una revisión de seguridad');
+
+Artisan::command('nexora:documentos-escanear {empresa?} {--limite=10}', function (EscanearDocumentos $escaneo) {
+    if (! config('documentos.analizador.activo')) {
+        $this->error('El análisis automático está desactivado.');
+
+        return 1;
+    }
+    $empresa = $this->argument('empresa');
+    $limite = $this->option('limite');
+    if (($empresa !== null && (! ctype_digit((string) $empresa) || ! Empresa::whereKey($empresa)->exists()))
+        || ! ctype_digit((string) $limite) || (int) $limite < 1 || (int) $limite > 50) {
+        $this->error('Indica una empresa existente (opcional) y un límite de 1 a 50 contenidos.');
+
+        return 1;
+    }
+    $totales = $escaneo->ejecutar($empresa === null ? null : (int) $empresa, (int) $limite);
+    $this->info('Análisis documental: '.json_encode($totales, JSON_THROW_ON_ERROR));
+
+    return $totales['error'] > 0 ? 1 : 0;
+})->purpose('Analiza contenidos en cuarentena sin liberar archivos si el análisis falla');
+
+Schedule::command('nexora:documentos-escanear')->everyMinute()->withoutOverlapping(30)
+    ->when(fn () => config('documentos.analizador.activo'));
 
 Schedule::call(function () {
     foreach (DB::table('documentos_almacenes_principales')->where('tipo', '!=', 'local')->orderBy('empresa_id')->cursor() as $registro) {

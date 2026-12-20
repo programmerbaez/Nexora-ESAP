@@ -6,6 +6,7 @@ use App\Core\Empresas\Http\EmpresaController;
 use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
 use App\Core\Presentation\Http\Controllers\PortalController;
+use App\Modules\Documentos\Presentacion\RepositorioController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -45,6 +46,24 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('documentos')->name('documentos.')->group(function () {
+            Route::get('/', [RepositorioController::class, 'explorar'])->name('explorar');
+            Route::get('/destinos', [RepositorioController::class, 'destinos'])->name('destinos');
+            Route::post('/carpetas', [RepositorioController::class, 'carpeta'])->name('carpeta');
+            Route::post('/cargas', [RepositorioController::class, 'cargar'])->name('cargar');
+            Route::patch('/cuota', [RepositorioController::class, 'cuota'])->name('cuota');
+            Route::prefix('{nodo}')->where(['nodo' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'])->group(function () {
+                Route::get('/descargar', [RepositorioController::class, 'contenido'])->name('descargar');
+                Route::get('/previa', [RepositorioController::class, 'contenido'])->name('previa');
+                Route::patch('/', [RepositorioController::class, 'actualizar'])->name('actualizar');
+                Route::post('/traslado', [RepositorioController::class, 'trasladar'])->name('trasladar');
+                Route::delete('/', [RepositorioController::class, 'papelera'])->name('eliminar');
+                Route::post('/restaurar', [RepositorioController::class, 'papelera'])->name('restaurar');
+                Route::delete('/purga', [RepositorioController::class, 'purgar'])->name('purgar');
+                Route::patch('/permiso', [RepositorioController::class, 'permiso'])->name('permiso');
+                Route::patch('/favorito', [RepositorioController::class, 'favorito'])->name('favorito');
+            });
+        });
         Route::prefix('auditoria')->name('auditoria.')->middleware('throttle:auditoria-consulta')->group(function () {
             Route::get('/', [AuditoriaController::class, 'index'])->name('index');
             Route::get('/exportar', [AuditoriaController::class, 'exportar'])->middleware('throttle:auditoria-exportar')->name('exportar');

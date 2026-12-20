@@ -13,11 +13,12 @@ return [
         'membresia' => ['user_id' => 'id', 'rol' => 'rol', 'revocada' => 'booleano', 'cargo_id' => 'id'],
         'logo' => ['configurado' => 'booleano'],
         'exportacion' => ['estado' => 'estado'],
+        'documento' => ['padre_id' => 'uuid', 'bytes' => 'id', 'cuota' => 'id', 'nivel' => 'documental', 'estado' => 'escaneo', 'user_id' => 'id', 'favorito' => 'booleano'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [
         'incorporacion', 'administracion', 'asignacion', 'revocacion', 'reactivacion',
         'consulta', 'solicitud', 'procesamiento', 'retencion', 'correccion',
-        'aprobacion', 'traslado', 'restauracion', 'eliminacion',
+        'purga', 'escaneo', 'aprobacion', 'traslado', 'restauracion', 'eliminacion',
     ],
 ];

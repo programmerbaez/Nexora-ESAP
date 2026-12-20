@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 2026-12-10 · Gestión documental centralizada
+
+- Incorporado el explorador privado por empresa con importación jerárquica, vista previa, búsqueda, favoritos, recientes, metadatos y papelera.
+- Añadidos permisos internos heredados y explícitos, cuotas, cuarentena configurable y auditoría por identificador estable.
+- Separado el almacenamiento del catálogo y habilitados vínculos entre documentos y módulos sin duplicar el contenido.
+
+
 ## 2026-12-10 · Auditoría empresarial
 
 - Incorporado un servicio transversal con datos permitidos, correlación y firmas encadenadas por empresa.

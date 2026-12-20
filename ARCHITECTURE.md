@@ -75,3 +75,12 @@ La lista explícita de campos de `config/auditoria.php` se aplica por entidad co
 Cada empresa lleva una secuencia de eventos con HMAC-SHA256, una cabecera firmada y puntos de control encadenados. SQLite y PostgreSQL bloquean la modificación ordinaria de eventos y de puntos de control. La retención retira únicamente el prefijo vencido después de verificar y firmar el punto de control. La política nueva se aplica a eventos nuevos. Por tanto, un evento anterior con plazo más largo puede aplazar la retirada de los eventos posteriores. La verificación serializa escrituras de auditoría de esa empresa mientras recorre la cadena.
 
 La clave se conserva fuera de la base y se mantiene estable para verificar registros históricos. La cadena detecta cambios en los datos firmados cuando la clave permanece protegida. Para detectar una sustitución completa por una copia histórica, conserva el sello de cabecera fuera de la base en los controles operativos del despliegue.
+
+
+## Repositorio documental
+
+`App/Modules/Documentos` mantiene un árbol por empresa con UUID estables. Los nombres y la jerarquía pertenecen al catálogo relacional. El almacenamiento Laravel recibe únicamente el identificador de empresa y el UUID de contenido. Sus claves nunca se forman con nombres o rutas del usuario. Las claves foráneas compuestas restringen padres, contenidos, membresías y vínculos a la misma empresa.
+
+`AccesoDocumental` resuelve el permiso explícito más cercano y descarta recursos dentro de ramas eliminadas. Las lecturas, los resultados de búsqueda, los favoritos y los recientes pasan por ese mismo control. Solo los administradores pueden cambiar ubicaciones y permisos. `RepositorioDocumental` valida el contexto del actor y serializa escrituras por empresa. Los cambios del catálogo y sus eventos se registran dentro de la transacción. Una carga fallida compensa los archivos recién escritos y la purga retira los contenidos huérfanos después de confirmar la transacción.
+
+`AlmacenDocumental` desacopla el catálogo del disco privado. La implementación Laravel utiliza almacenamiento local y sirve contenido por rutas autenticadas. Una huella SHA-256 permite reutilizar contenido dentro de la misma empresa. `vincular` y `desvincular` registran referencias por empresa, módulo y recurso sin duplicar bytes. El módulo llamante comprueba primero la política de su propio recurso. Para entregar el documento se vuelve a comprobar la política del repositorio.

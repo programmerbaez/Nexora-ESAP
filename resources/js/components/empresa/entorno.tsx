@@ -12,7 +12,7 @@ type Migaja = { etiqueta: string; href?: string };
 export function Breadcrumbs({ ruta }: { ruta: Migaja[] }) {
     return <nav aria-label="Ruta de navegación" className="min-w-0">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            {ruta.map(({ etiqueta, href }, indice) => <li key={etiqueta} className="flex items-center gap-2">
+            {ruta.map(({ etiqueta, href }, indice) => <li key={href ?? etiqueta + indice} className="flex min-w-0 items-center gap-2 wrap-anywhere">
                 {indice > 0 && <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />}
                 {href ? <Link href={href} className="rounded-sm text-muted-foreground hover:text-foreground hover:underline">{etiqueta}</Link>
                     : <span aria-current="page" className="font-semibold">{etiqueta}</span>}

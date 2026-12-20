@@ -14,7 +14,8 @@
         "test:cuenta": "node tests/browser/cuenta.mjs",
         "test:empresas": "node tests/browser/empresas.mjs",
         "test:dashboard": "node tests/browser/dashboard.mjs",
-        "test:auditoria": "node tests/browser/auditoria.mjs"
+        "test:auditoria": "node tests/browser/auditoria.mjs",
+        "test:documentos": "node tests/browser/documentos.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^2.0.0",

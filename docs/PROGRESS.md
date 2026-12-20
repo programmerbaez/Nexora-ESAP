@@ -71,6 +71,15 @@
 - [x] Verificar 49 pruebas y 650 aserciones, TypeScript, Pint y Vite. Aplicar y revertir la migración en SQLite y PostgreSQL 17.12 y comprobar la retención y la inmutabilidad.
 - [x] Probar en Brave los filtros, el detalle, el CSV, la verificación y el ajuste de retención en escritorio y móvil.
 
+## Etapa 1.4. Gestión documental
+
+- [x] Incorporar el explorador privado con cargas múltiples y jerárquicas, vista previa, búsqueda, metadatos, favoritos, recientes, movimientos, copias y papelera.
+- [x] Aplicar permisos explícitos y heredados, cuotas y cuarentena configurable con dictamen auditado.
+- [x] Almacenar contenidos en un disco local privado y conservar referencias entre módulos sin duplicar bytes. Mostrar documentos recientes autorizados en el dashboard.
+- [x] Verificar 54 pruebas y 820 aserciones con Pest en SQLite. Ejecutar las 5 pruebas documentales y sus 170 aserciones en PostgreSQL. Aplicar, revertir y volver a aplicar la migración en ambos motores. Verificar Composer, Pint, TypeScript, Vite y la caché de rutas.
+- [x] Probar en Brave sobre macOS Intel la carga múltiple, el arrastre, la vista previa, la descarga, la copia, los favoritos, la restauración, la búsqueda y la vista de 320 px. Axe no detectó infracciones en la vista comprobada.
+- [ ] Incorporar y verificar adaptadores de Dropbox, S3 y MinIO e integrar un analizador automático.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

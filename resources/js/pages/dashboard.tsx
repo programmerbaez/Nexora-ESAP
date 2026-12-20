@@ -26,6 +26,7 @@ type Props = {
     departamento: string | null;
     organizacion: string | null;
     auditoria: string | null;
+    documentos: string | null;
     widgets: Record<string, string>;
     preferencias: PreferenciasDashboard | null;
     contenido?: Record<string, RegistroDashboard[]> | null;
@@ -35,7 +36,7 @@ function CargaWidgets() {
     return <div role="status"><Estado tipo="carga" titulo="Cargando datos del espacio de trabajo" /></div>;
 }
 
-export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, cargo, departamento, organizacion, auditoria, widgets, preferencias, contenido }: Props) {
+export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, cargo, departamento, organizacion, auditoria, documentos, widgets, preferencias, contenido }: Props) {
     const claves = Object.keys(widgets);
     const orden = [...new Set([...(preferencias?.orden ?? []), ...claves])].filter(clave => claves.includes(clave));
     const ocultos = (preferencias?.ocultos ?? []).filter(clave => claves.includes(clave));
@@ -44,6 +45,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
     const destinos = [{ href: '/dashboard', etiqueta: 'Dashboard', icono: Gauge }];
     if (organizacion) destinos.push({ href: organizacion, etiqueta: 'Organización activa', icono: Building2 });
 
+    if (documentos) destinos.push({ href: documentos, etiqueta: 'Documentos', icono: FileText });
     if (auditoria) destinos.push({ href: auditoria, etiqueta: 'Auditoría', icono: ShieldAlert });
 
     return <>
@@ -66,6 +68,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
                 <section aria-labelledby="accesos-rapidos" className="rounded-panel border bg-card px-4 py-3 sm:px-5">
                     <h2 id="accesos-rapidos" className="text-sm font-bold">Accesos rápidos</h2>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-primary">
+                        {documentos && <Link href={documentos} className="inline-flex min-h-10 items-center gap-1 hover:underline">Documentos <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {organizacion && <Link href={organizacion} className="inline-flex min-h-10 items-center gap-1 hover:underline">
                             Abrir organización <ArrowUpRight className="size-4" aria-hidden="true" />
                         </Link>}

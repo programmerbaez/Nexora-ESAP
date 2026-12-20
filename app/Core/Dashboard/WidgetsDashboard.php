@@ -3,7 +3,9 @@
 namespace App\Core\Dashboard;
 
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
+use App\Modules\Documentos\Aplicacion\AccesoDocumental;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class WidgetsDashboard
@@ -60,6 +62,15 @@ final class WidgetsDashboard
             'mensajes' => [],
         ];
 
+        if (isset($permitidos['documentos'])) {
+            $acceso = new AccesoDocumental($alcance->membresia);
+            $href = route('empresas.documentos.explorar', ['empresa' => $empresa->id, 'vista' => 'recientes'], false);
+            $datos['documentos'] = $acceso->recientes()->cursor()->filter(fn ($nodo) => $acceso->nivel($nodo) !== null)
+                ->take(5)->map(fn ($nodo) => [
+                    'titulo' => $nodo->nombre, 'fecha' => Carbon::parse($nodo->accedido_en)->toISOString(), 'href' => $href,
+                ])->values()->all();
+        }
+
         if ($usaAlertas) {
             $datos['alertas'] = $sede === null ? $eventos->whereIn('estado', ['fallida', 'rechazada'])->values() : [];
         }
@@ -69,6 +80,9 @@ final class WidgetsDashboard
             $registro = $this->eventosDemo($alcance, $sede)->whereIn('tipo', $tipos)
                 ->orderBy('fecha')->orderBy('id')->get(['tipo', 'titulo', 'detalle', 'fecha'])->groupBy('tipo');
             foreach ($registro as $tipo => $filas) {
+                if ($tipo === 'documentos' && ! empty($datos['documentos'])) {
+                    continue;
+                }
                 $datos[$tipo] = $filas->map(fn ($fila) => [
                     'titulo' => $fila->titulo, 'detalle' => $fila->detalle, 'fecha' => $fila->fecha, 'ficticio' => true,
                 ])->values();

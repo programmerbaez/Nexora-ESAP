@@ -70,11 +70,11 @@ return [
             ['icono' => 'compras', 'titulo' => 'Compras', 'texto' => 'Solicitudes, proveedores y recepción de insumos.'],
             ['icono' => 'finanzas', 'titulo' => 'Finanzas', 'texto' => 'Costos y registros financieros de la operación.'],
         ]],
-        'servicios' => ['id' => 'servicios', 'titulo' => 'Servicios transversales', 'descripcion' => 'Herramientas previstas para apoyar a los distintos departamentos.', 'elementos' => [
-            ['icono' => 'documentos', 'titulo' => 'Nube documental', 'texto' => 'Documentos y evidencias vinculados a procesos.'],
+        'servicios' => ['id' => 'servicios', 'titulo' => 'Servicios transversales', 'descripcion' => 'Herramientas compartidas para apoyar a los distintos departamentos.', 'elementos' => [
+            ['icono' => 'documentos', 'titulo' => 'Nube documental', 'texto' => 'Repositorio privado por empresa con permisos, búsqueda y trazabilidad.', 'disponible' => true],
             ['icono' => 'mensajes', 'titulo' => 'Mensajería', 'texto' => 'Conversaciones ligadas al contexto de trabajo.'],
             ['icono' => 'avisos', 'titulo' => 'Notificaciones', 'texto' => 'Avisos sobre eventos que requieren atención.'],
-            ['icono' => 'auditoria', 'titulo' => 'Auditoría', 'texto' => 'Historial de cambios de organización, permisos y exportaciones por empresa.', 'disponible' => true],
+            ['icono' => 'auditoria', 'titulo' => 'Auditoría', 'texto' => 'Historial de cambios de organización, permisos, documentos y exportaciones por empresa.', 'disponible' => true],
             ['icono' => 'aprobaciones', 'titulo' => 'Flujos de aprobación', 'texto' => 'Revisión y autorización por responsables.'],
             ['icono' => 'indicadores', 'titulo' => 'Indicadores empresariales', 'texto' => 'Lectura compartida de indicadores operativos.'],
         ]],

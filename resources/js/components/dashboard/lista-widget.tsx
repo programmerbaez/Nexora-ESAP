@@ -4,7 +4,7 @@ import { Estado } from '@/components/empresa/estado';
 import Calendario from './calendario';
 import type { RegistroDashboard } from './tipos';
 
-const modulosPendientes = new Set(['tareas', 'aprobaciones', 'calendario', 'comunicados', 'documentos']);
+const modulosPendientes = new Set(['tareas', 'aprobaciones', 'calendario', 'comunicados']);
 
 export default function ListaWidget({ id, datos, zona }: { id: string; datos: RegistroDashboard[]; zona: string }) {
     if (!datos.length) return modulosPendientes.has(id)

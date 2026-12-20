@@ -34,6 +34,7 @@ final class DashboardController
             'sedes' => $sedes,
             'cargo' => $membresia?->cargo?->nombre,
             'departamento' => $membresia?->cargo?->departamento?->nombre,
+            'documentos' => $empresa ? route('empresas.documentos.explorar', $empresa->id, false) : null,
             'auditoria' => $empresa && $request->user()->can('auditar', $empresa) ? route('empresas.auditoria.index', $empresa->id, false) : null,
             'organizacion' => $empresa ? route('empresas.organizacion', $empresa->id, false) : null,
             'widgets' => $permitidos,

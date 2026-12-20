@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Core\Empresas\Modelos\Empresa;
+use App\Modules\Documentos\Aplicacion\AlmacenDocumental;
+use App\Modules\Documentos\Infraestructura\AlmacenLaravel;
 use App\Policies\EmpresaPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(AlmacenDocumental::class, AlmacenLaravel::class);
     }
 
     /**

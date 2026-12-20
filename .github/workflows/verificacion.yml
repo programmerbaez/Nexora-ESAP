@@ -69,3 +69,27 @@ jobs:
           php artisan migrate --force
           php artisan migrate:rollback --step=1 --force
           php artisan migrate --force
+  preparar-reverb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, pdo_pgsql, dom, curl, fileinfo, xml, zip
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist
+      - name: Obtener ajustes de estilo
+        run: |
+          php vendor/bin/pint
+          git diff -- app tests routes config database | gzip -c | base64 -w 0 | fold -w 4000 | sed 's/^/P03STYLE:/'
+      - name: Resolver dependencias Reverb y Echo
+        run: |
+          composer require 'laravel/reverb:^1.0' --no-interaction --no-scripts --prefer-dist
+          npm install --package-lock-only laravel-echo@^2 pusher-js@^8
+          git diff -- composer.json composer.lock package.json package-lock.json | gzip -c | base64 -w 0 | fold -w 4000 | sed 's/^/P03DEPS:/'

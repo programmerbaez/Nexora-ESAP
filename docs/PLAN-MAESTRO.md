@@ -8,8 +8,8 @@ Se conserva el monolito existente (`app/Core`, `app/Modules`) y sus nombres en e
 |---|---|---|
 | P00 Base | Validada en P01 | CI multiplataforma correcta con las correcciones de P01 |
 | P01 Identidad y Home | Validada en CI | 71 pruebas y 1142 aserciones en cada plataforma; SHA 36d6b3b |
-| P02 Documentos y auditoría | En validación | Integridad, auditoría, protección de versiones y analizador opcional; CI P02 y proveedores reales pendientes |
-| P03 Comunicaciones | Pendiente | Mensajería, avisos y aprobaciones transversales |
+| P02 Documentos y auditoría | Validada en main | CI 4/4 en SHA f0d224f; ClamAV y proveedores reales pendientes |
+| P03 Comunicaciones | En validación | Mensajería, avisos y aprobaciones persistentes; CI y Reverb pendientes |
 | P04 Administración | Pendiente | Reutilizar catálogos existentes; compras e inventarios |
 | P05 Talento Humano | Pendiente | Personal, turnos y competencias |
 | P06 Producción | Pendiente | Órdenes y genealogía de lotes |

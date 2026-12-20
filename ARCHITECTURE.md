@@ -102,3 +102,11 @@ Las conexiones guardan secretos cifrados por empresa. El flujo OAuth de Dropbox 
 El enrutador verifica tamaño y SHA-256 en una copia temporal antes de entregar el archivo, incluso con proveedor local. Se verifica también la persistencia de nuevas cargas y la deduplicación antes de publicar metadatos. Las revisiones se protegen contra actualizaciones SQL ordinarias sin impedir la purga autorizada. Los eventos documentales incluyen número de versión, huella, estados y resultado; las rutas de movimiento usan UUID de carpetas para minimizar información sensible.
 
 El contrato `AnalizadorDocumental` permite reemplazar ClamAV sin alterar el repositorio. El programador procesa lotes de pendientes con reintento persistente, no utiliza un shell y solo registra veredictos definitivos mediante el servicio existente. El hash se valida antes y después del análisis. La configuración, el alcance de contenidos históricos y los requisitos del despliegue se describen en [ALMACENAMIENTO_DOCUMENTAL.md](docs/ALMACENAMIENTO_DOCUMENTAL.md).
+
+## P03 — Comunicaciones y aprobaciones
+
+La comunicación empresarial se organiza en conversaciones con membresía explícita. Los canales por sede o departamento capturan destinatarios activos al crearse y vuelven a comprobar el alcance actual en cada consulta. Los mensajes conservan un identificador de reintento y cursor de lectura; adjuntos son vínculos documentales, no copias ni concesiones de ACL. Los anuncios mantienen destinatarios y confirmaciones individuales.
+
+El motor de aprobaciones fija la versión de plantilla, revisores ordenados y documento/versión opcional al crear una solicitud. Las decisiones requieren asignación vigente, orden de paso y segregación respecto al solicitante. Una solicitud vencida se cierra por el programador. Una aprobación de flujo no modifica automáticamente la versión documental ni sustituye las reglas de publicación.
+
+Los cambios críticos, la auditoría y la salida de eventos se confirman en la misma transacción. El programador procesa la outbox con clave única por destinatario/evento, y la bandeja vuelve a comprobar los permisos actuales. El cliente recupera mensajes persistentes por cursor y refresca las bandejas mediante HTTP; el transporte Reverb requiere una instalación y validación adicional.

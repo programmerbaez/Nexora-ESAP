@@ -16,6 +16,8 @@ return [
         'exportacion' => ['estado' => 'estado'],
         'documento' => ['padre_id' => 'uuid', 'bytes' => 'id', 'cuota' => 'id', 'nivel' => 'documental', 'estado' => 'escaneo', 'user_id' => 'id', 'favorito' => 'booleano', 'version' => 'id', 'sha256' => 'sha256', 'estado_documental' => 'estado-documental', 'ruta_ids' => 'uuid-lista'],
         'contenido-documental' => ['estado' => 'escaneo', 'sha256' => 'sha256'],
+        'plantilla' => ['version' => 'id'],
+        'solicitud' => ['estado' => 'estado-aprobacion', 'paso' => 'id', 'decision' => 'decision-aprobacion'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [

@@ -90,3 +90,10 @@
 - Auditoría de versión, huella, rutas lógicas mediante UUID y rechazos de seguridad de descargas autorizadas.
 - Analizador opcional ClamAV con proceso sin shell, cuarentena, dictamen auditado y reintento persistente.
 - Nuevas pruebas de integridad local, estados de análisis, aislamiento e inmutabilidad.
+
+## P03 — Comunicaciones y aprobaciones
+
+- Conversaciones directas, canales por ámbito organizativo, historial, lecturas, menciones y referencias documentales con ACL vigente.
+- Comunicados persistidos con destinatarios, prioridad y confirmación; centro de avisos, preferencias y procesamiento idempotente de outbox.
+- Plantillas de aprobación versionadas, decisiones ordenadas, vencimiento, segregación y auditoría.
+- Interfaz integrada en Dashboard y actualización HTTP por cursor sin dependencia de WebSocket.

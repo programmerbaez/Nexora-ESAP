@@ -27,6 +27,8 @@ final class MinimizarDatosAuditoria
                 'roles-modulos' => is_array($valor) && collect($valor)->every(fn ($rol, $modulo) => is_string($modulo) && array_key_exists($modulo, config('empresas.modulos')) && in_array($rol, ['lector', 'operador', 'supervisor', 'auditor'], true)),
                 'rol-modulo' => in_array($valor, ['lector', 'operador', 'supervisor', 'auditor', 'ninguno'], true),
                 'rol' => in_array($valor, ['administrador', 'integrante'], true),
+                'estado-aprobacion' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'vencida'], true),
+                'decision-aprobacion' => in_array($valor, ['aprobar', 'rechazar'], true),
                 'estado' => in_array($valor, ['pendiente', 'lista', 'rechazada', 'fallida'], true),
                 default => false,
             };

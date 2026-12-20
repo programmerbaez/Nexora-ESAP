@@ -4,8 +4,13 @@ namespace App\Core\Dashboard;
 
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\PermisosModulo;
+use App\Modules\Aprobaciones\Aplicacion\AprobacionesInternas;
 use App\Modules\Documentos\Aplicacion\AccesoDocumental;
 use App\Modules\Documentos\Aplicacion\HistorialDocumental;
+use App\Modules\Mensajeria\Aplicacion\AmbitoComunicaciones;
+use App\Modules\Mensajeria\Aplicacion\AnunciosInternos;
+use App\Modules\Mensajeria\Aplicacion\MensajeriaInterna;
+use App\Modules\Notificaciones\Aplicacion\NotificacionesInternas;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +94,24 @@ final class WidgetsDashboard
                 $datos[$tipo] = $filas->map(fn ($fila) => [
                     'titulo' => $fila->titulo, 'detalle' => $fila->detalle, 'fecha' => $fila->fecha, 'ficticio' => true,
                 ])->values();
+            }
+        }
+
+        if ($sede === null) {
+            $ambito = new AmbitoComunicaciones($alcance->membresia);
+            $base = '/empresas/'.$empresa->id.'/comunicaciones';
+            $mensajes = collect(app(MensajeriaInterna::class)->conversaciones($ambito))->filter(fn ($fila) => $fila['no_leidos'] > 0)
+                ->take(8)->map(fn ($fila) => ['titulo' => $fila['titulo'], 'detalle' => $fila['no_leidos'].' sin leer', 'href' => $base.'?conversacion='.$fila['id']]);
+            $comunicados = collect(app(AnunciosInternos::class)->listar($ambito))->take(5)
+                ->map(fn ($fila) => ['titulo' => $fila['titulo'], 'detalle' => $fila['prioridad'], 'href' => $base.'?seccion=anuncios']);
+            $notificaciones = collect(app(NotificacionesInternas::class)->listar($ambito, pendientes: true))->take(8);
+            $datos['mensajes'] = $mensajes->concat($datos['mensajes'])->values();
+            $datos['comunicados'] = $comunicados->concat($datos['comunicados'] ?? [])->values();
+            $datos['notificaciones'] = $notificaciones->concat($datos['notificaciones'])->values();
+            if (isset($permitidos['aprobaciones'])) {
+                $aprobaciones = collect(app(AprobacionesInternas::class)->listar($ambito)['solicitudes'])->filter(fn ($fila) => $fila['puede_decidir'])
+                    ->take(5)->map(fn ($fila) => ['titulo' => $fila['titulo'], 'detalle' => 'Paso '.$fila['paso'], 'href' => $base.'?seccion=aprobaciones']);
+                $datos['aprobaciones'] = $aprobaciones->concat($datos['aprobaciones'] ?? [])->values();
             }
         }
 

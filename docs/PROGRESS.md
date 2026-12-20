@@ -127,3 +127,13 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Incorporar analizador ClamAV opcional, lote programado, resultado técnico y reintento persistente.
 - [x] Añadir pruebas de regresión e integración con analizador simulado.
 - [ ] Validar P02 en CI y migraciones PostgreSQL; verificar ClamAV y proveedores externos reales antes de producción.
+
+
+## P03 — Comunicaciones y aprobaciones
+
+- [x] Confirmar P02 publicada en main: ejecución 50671588556, 4/4 verificaciones aprobadas.
+- [x] Incorporar conversaciones directas y canales por ámbito, mensajes, menciones, no leídos y referencias documentales.
+- [x] Incorporar comunicados, destinatarios, confirmaciones y preferencias de notificación.
+- [x] Incorporar plantillas de aprobación versionadas, pasos, segregación, motivo y vencimiento.
+- [x] Incorporar outbox transaccional, consumo idempotente y actualización HTTP persistente.
+- [ ] Verificar CI de P03 y navegador; integración Reverb pendiente.

@@ -1,7 +1,7 @@
 import { Deferred, Head, Link } from '@inertiajs/react';
 import {
     Activity, ArrowUpRight, Bell, Building2, CalendarDays, ClipboardCheck, FileText,
-    Gauge, LayoutGrid, ListChecks, Megaphone, ShieldAlert,
+    Gauge, LayoutGrid, ListChecks, Megaphone, MessageSquare, ShieldAlert,
 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Entorno } from '@/components/empresa/entorno';
@@ -48,6 +48,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
     if (organizacion) destinos.push({ href: organizacion, etiqueta: 'Organización activa', icono: Building2 });
 
     if (documentos) destinos.push({ href: documentos, etiqueta: 'Documentos', icono: FileText });
+    if (empresaActiva) destinos.push({ href: '/empresas/' + empresaActiva.id + '/comunicaciones', etiqueta: 'Comunicaciones', icono: MessageSquare });
     if (auditoria) destinos.push({ href: auditoria, etiqueta: 'Auditoría', icono: ShieldAlert });
 
     return <>
@@ -70,6 +71,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
                 <section aria-labelledby="accesos-rapidos" className="rounded-panel border bg-card px-4 py-3 sm:px-5">
                     <h2 id="accesos-rapidos" className="text-sm font-bold">Accesos rápidos</h2>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-primary">
+                        {empresaActiva && <Link href={'/empresas/' + empresaActiva.id + '/comunicaciones'} className="inline-flex min-h-10 items-center gap-1 hover:underline">Comunicaciones <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {documentos && <Link href={documentos} className="inline-flex min-h-10 items-center gap-1 hover:underline">Documentos <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {organizacion && <Link href={organizacion} className="inline-flex min-h-10 items-center gap-1 hover:underline">
                             Abrir organización <ArrowUpRight className="size-4" aria-hidden="true" />

@@ -3,12 +3,14 @@
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Modelos\Empresa;
+use App\Modules\Aprobaciones\Aplicacion\AprobacionesInternas;
 use App\Modules\Documentos\Aplicacion\EscanearDocumentos;
 use App\Modules\Documentos\Aplicacion\GestionAlmacenes;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
 use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
 use App\Modules\Documentos\Infraestructura\FabricaAlmacenes;
 use App\Modules\Documentos\Trabajo\SincronizarAlmacen;
+use App\Modules\Notificaciones\Aplicacion\NotificacionesInternas;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -121,3 +123,13 @@ Artisan::command('nexora:documentos-migrar {empresa} {usuario} {proveedor}', fun
 
     return 0;
 })->purpose('Migra y verifica el almacenamiento documental en una ventana de mantenimiento');
+
+Artisan::command('nexora:comunicaciones-procesar', function (AprobacionesInternas $aprobaciones, NotificacionesInternas $notificaciones) {
+    $vencidas = $aprobaciones->vencer();
+    $total = $notificaciones->procesar();
+    $this->info("Solicitudes vencidas: {$vencidas}. Eventos procesados: {$total}.");
+
+    return 0;
+})->purpose('Procesa vencimientos y eventos persistidos de comunicaciones');
+
+Schedule::command('nexora:comunicaciones-procesar')->everyMinute()->withoutOverlapping();

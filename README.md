@@ -198,3 +198,7 @@ Ejecuta `php artisan migrate` antes de usar esta versión. En Organización → 
 ### P02: integridad y análisis de documentos
 
 La descarga y la carga verifican los bytes tanto en disco local como en proveedores remotos. Las versiones cuentan con protección SQL contra edición y la bitácora incluye versión, huella y resultado. El análisis opcional mediante ClamAV mantiene la cuarentena ante errores, y no necesita instalarse para el funcionamiento documental básico. Consulta [configuración, límites y pruebas](docs/ALMACENAMIENTO_DOCUMENTAL.md#p02-seguridad-de-contenido-y-análisis-opcional).
+
+## P03: comunicaciones internas
+
+Desde Dashboard → Comunicaciones se accede a mensajes directos, canales, comunicados, notificaciones y aprobaciones. La actualización HTTP automática funciona sin un servidor WebSocket. El programador ejecuta `php artisan nexora:comunicaciones-procesar` para procesar la outbox y vencimientos; también se puede invocar manualmente. Ver [guía de comunicaciones](docs/COMUNICACIONES.md).

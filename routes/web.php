@@ -10,6 +10,7 @@ use App\Modules\Documentos\Presentacion\AlmacenesController;
 use App\Modules\Documentos\Presentacion\DropboxWebhookController;
 use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
 use App\Modules\Documentos\Presentacion\RepositorioController;
+use App\Modules\Mensajeria\Presentacion\ComunicacionesController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -50,6 +51,21 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('comunicaciones')->name('comunicaciones.')->middleware('throttle:120,1')->group(function () {
+            Route::get('/', [ComunicacionesController::class, 'index'])->name('index');
+            Route::get('/datos', [ComunicacionesController::class, 'datos'])->name('datos');
+            Route::post('/conversaciones', [ComunicacionesController::class, 'crear'])->name('crear');
+            Route::get('/conversaciones/{conversacion}/mensajes', [ComunicacionesController::class, 'historial'])->whereNumber('conversacion')->name('historial');
+            Route::post('/conversaciones/{conversacion}/mensajes', [ComunicacionesController::class, 'enviar'])->whereNumber('conversacion')->name('enviar');
+            Route::patch('/conversaciones/{conversacion}/lectura', [ComunicacionesController::class, 'leerConversacion'])->whereNumber('conversacion')->name('leer');
+            Route::post('/anuncios', [ComunicacionesController::class, 'publicar'])->name('anuncios');
+            Route::patch('/anuncios/{id}/lectura', [ComunicacionesController::class, 'leerAnuncio'])->whereNumber('id')->name('anuncio.leer');
+            Route::patch('/notificaciones/{id}/lectura', [ComunicacionesController::class, 'leerNotificacion'])->whereNumber('id')->name('notificacion.leer');
+            Route::patch('/preferencias', [ComunicacionesController::class, 'preferencias'])->name('preferencias');
+            Route::post('/plantillas', [ComunicacionesController::class, 'plantilla'])->name('plantillas');
+            Route::post('/solicitudes', [ComunicacionesController::class, 'solicitar'])->name('solicitudes');
+            Route::post('/solicitudes/{id}/decision', [ComunicacionesController::class, 'decidir'])->whereNumber('id')->name('decidir');
+        });
         Route::prefix('documentos')->name('documentos.')->group(function () {
             Route::get('/', [RepositorioController::class, 'explorar'])->name('explorar');
             Route::prefix('almacenamiento')->name('almacenes.')->group(function () {

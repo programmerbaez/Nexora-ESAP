@@ -66,7 +66,7 @@ function Buscador({ empresa, desactivado }: { empresa: number; desactivado: bool
     </Ventana>;
 }
 
-function Bandeja({ tipo, registros, desactivada }: { desactivada: boolean; tipo: 'notificaciones' | 'mensajes'; registros?: RegistroDashboard[] }) {
+function Bandeja({ tipo, registros, desactivada, empresa }: { empresa: number; desactivada: boolean; tipo: 'notificaciones' | 'mensajes'; registros?: RegistroDashboard[] }) {
     const notificaciones = tipo === 'notificaciones';
     const Icono = notificaciones ? Bell : MessageSquare;
     const titulo = notificaciones ? 'Centro de notificaciones' : 'Mensajes';
@@ -77,12 +77,13 @@ function Bandeja({ tipo, registros, desactivada }: { desactivada: boolean; tipo:
         {registros === undefined ? <Estado tipo="carga" titulo="Cargando bandeja" />
             : registros.length ? <ul className="divide-y">
                 {registros.map((registro, indice) => <li className="py-3" key={`${registro.titulo}-${indice}`}>
-                    <p className="text-sm font-semibold">{registro.titulo}</p>
+                    <p className="text-sm font-semibold">{registro.href ? <Link href={registro.href} className="text-primary hover:underline">{registro.titulo}</Link> : registro.titulo}</p>
                     {registro.ficticio && <p className="text-xs font-semibold text-muted-foreground">Datos ficticios</p>}
                     {registro.detalle && <p className="mt-1 text-sm text-muted-foreground">{registro.detalle}</p>}
                 </li>)}
-            </ul> : <Estado tipo="vacio" titulo={notificaciones ? 'Sin notificaciones recientes' : 'Mensajería en desarrollo'}
-                detalle={notificaciones ? undefined : 'Las conversaciones aparecerán cuando el módulo esté disponible.'} />}
+            </ul> : <Estado tipo="vacio" titulo={notificaciones ? 'Sin notificaciones recientes' : 'Sin mensajes recientes'}
+                detalle={notificaciones ? undefined : 'Abre comunicaciones para iniciar una conversación.'} />}
+        <Link className="mt-4 inline-block text-sm font-semibold text-primary hover:underline" href={'/empresas/' + empresa + '/comunicaciones?seccion=' + tipo}>Abrir {titulo.toLowerCase()}</Link>
     </Ventana>;
 }
 
@@ -118,8 +119,8 @@ export function HerramientasDashboard({ empresas, empresa, sedes, sede, notifica
         </div>
         {empresa !== null && <div className="flex gap-2">
             <Buscador key={`${empresa}-${sede}`} empresa={empresa} desactivado={cambiando} />
-            <Bandeja tipo="notificaciones" registros={notificaciones} desactivada={cambiando} />
-            <Bandeja tipo="mensajes" registros={mensajes} desactivada={cambiando} />
+            <Bandeja empresa={empresa} tipo="notificaciones" registros={notificaciones} desactivada={cambiando} />
+            <Bandeja empresa={empresa} tipo="mensajes" registros={mensajes} desactivada={cambiando} />
         </div>}
     </div>;
 }

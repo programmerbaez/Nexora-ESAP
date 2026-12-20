@@ -103,6 +103,14 @@ php artisan nexora:empresa-demo
 
 `npm run test:empresas` verifica el asistente, la selección y una exportación en un entorno descartable con el trabajador de cola en marcha. Usa una cuenta de plataforma verificada, configurada con las mismas variables de la prueba de cuenta.
 
+## Dashboard empresarial
+
+Entra a `/dashboard` con una cuenta verificada y selecciona empresa y sede. **Personalizar** guarda el orden y la visibilidad de los widgets por membresía. El buscador consulta el catálogo que permite el contexto activo. El centro de notificaciones muestra avisos recientes de exportaciones. La mensajería y los widgets sin fuente operativa indican su estado.
+
+Desde **Empresas → Membresías empresariales** asigna un cargo para delimitar los datos al departamento de un integrante. El catálogo de cargos permite habilitar el widget de solicitudes por aprobar para ese cargo. En el entorno local, `php artisan nexora:empresa-demo` carga también el calendario y las bandejas ficticias del dashboard. La interfaz identifica esta modalidad y los seeders reutilizan una cuenta existente.
+
+`npm run test:dashboard` verifica la navegación, la búsqueda, las bandejas, el guardado de preferencias y el teclado en móvil. Usa una cuenta verificada con membresía de administración en la empresa ficticia y las mismas variables de navegador que `test:cuenta`.
+
 ## Sistema de diseño
 
 Con `APP_ENV=local`, abre [la demostración de componentes](http://127.0.0.1:8000/desarrollo/componentes) desde el enlace **Sistema de diseño**. Allí puedes probar los temas, la navegación, los formularios, los estados, las notificaciones y la tabla interactiva.

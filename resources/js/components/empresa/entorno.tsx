@@ -6,6 +6,7 @@ import { Ventana } from '@/components/ui/dialog';
 import { SelectorTema } from '@/components/ui/selector-tema';
 import { cn } from '@/lib/utils';
 
+type Destino = { href: string; etiqueta: string; icono: LucideIcon };
 type Migaja = { etiqueta: string; href?: string };
 
 export function Breadcrumbs({ ruta }: { ruta: Migaja[] }) {
@@ -22,13 +23,14 @@ export function Breadcrumbs({ ruta }: { ruta: Migaja[] }) {
 
 const inicio = { href: '/', etiqueta: 'Inicio', icono: House };
 
-function Navegacion({ compacto = false, lateral = false, alNavegar }: {
+function Navegacion({ compacto = false, lateral = false, alNavegar, adicionales = [] }: {
     compacto?: boolean;
     lateral?: boolean;
     alNavegar?: () => void;
+    adicionales?: Destino[];
 }) {
     const { url, props } = usePage<{ demostracion?: boolean; usuarioCuenta?: { verificado: boolean } | null }>();
-    const destinos: { href: string; etiqueta: string; icono: LucideIcon }[] = [inicio];
+    const destinos: Destino[] = [inicio, ...adicionales];
     if (props.usuarioCuenta?.verificado) destinos.push({ href: '/empresas', etiqueta: 'Empresas', icono: Building2 });
     if (props.demostracion) destinos.push({ href: '/desarrollo/componentes', etiqueta: 'Sistema de diseño', icono: Blocks });
 
@@ -47,7 +49,7 @@ function Navegacion({ compacto = false, lateral = false, alNavegar }: {
     </nav>;
 }
 
-export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNode }) {
+export function Entorno({ ruta, children, herramientas, destinos }: { ruta: Migaja[]; children: ReactNode; herramientas?: ReactNode; destinos?: Destino[] }) {
     const { usuarioCuenta } = usePage<{ usuarioCuenta?: { verificado: boolean } | null }>().props;
     const [compacto, cambiarCompacto] = useState(false);
     const [movil, cambiarMovil] = useState(false);
@@ -62,7 +64,7 @@ export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNod
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-control bg-white text-sm font-black text-slate-900" aria-hidden="true">N</div>
                 {!compacto && <div className="text-base font-bold tracking-tight text-white">Nexora ERP</div>}
             </div>
-            <div className="py-5"><Navegacion compacto={compacto} lateral /></div>
+            <div className="py-5"><Navegacion compacto={compacto} lateral adicionales={destinos} /></div>
         </aside>
 
         <div className="min-w-0 flex-1">
@@ -75,7 +77,7 @@ export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNod
                                 titulo="Nexora ERP" descripcion="Navegación del espacio de trabajo."
                                 disparador={<Button variante="discreto" icono aria-label="Abrir navegación"><Menu aria-hidden="true" /></Button>}
                             >
-                                <Navegacion alNavegar={() => cambiarMovil(false)} />
+                                <Navegacion alNavegar={() => cambiarMovil(false)} adicionales={destinos} />
                             </Ventana>
                         </div>
                         <Button variante="discreto" icono className="hidden lg:inline-flex" aria-expanded={!compacto} aria-controls="barra-lateral"
@@ -88,6 +90,7 @@ export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNod
                         {usuarioCuenta?.verificado && <Link href="/cuenta" className="inline-flex min-h-10 items-center rounded-control px-2 text-sm font-semibold hover:bg-muted">Mi cuenta</Link>}
                         <SelectorTema />
                     </div>
+                    {herramientas && <div className="min-w-0 basis-full border-t py-2">{herramientas}</div>}
                 </div>
             </header>
             <main id="contenido" tabIndex={-1} className="mx-auto max-w-[94rem] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

@@ -50,10 +50,18 @@ Laravel sirve la demostración solo con `APP_ENV=local`. Los datos de ejemplo vi
 
 `config/portal.php` concentra los contenidos, las rutas informativas, el orden de las secciones, los estados, la versión y los datos ficticios. Las rutas públicas entregan páginas Inertia. El controlador del portal aporta los metadatos a Blade para el HTML inicial y a React para actualizarlos al navegar. La portada precarga la variante de imagen que corresponde al ancho y la densidad del dispositivo.
 
-La raíz es pública incluso con una sesión activa. La ruta `/dashboard` exige el guard de Laravel y un correo verificado. El dashboard muestra una vista ilustrativa. `/iniciar-sesion` se sirve desde Fortify.
+La raíz es pública incluso con una sesión activa. La ruta `/dashboard` exige el guard de Laravel y un correo verificado. La portada conserva una vista ilustrativa. El dashboard privado resuelve la empresa activa y la sede autorizada. `/iniciar-sesion` se sirve desde Fortify.
 
 ## Identidad y sesiones
 
 Laravel Fortify gestiona las operaciones de autenticación, las firmas de verificación, el restablecimiento y los códigos TOTP. Inertia renderiza las pantallas en `resources/js/pages/cuenta/`. El registro público queda desactivado en la configuración de Fortify. La Política `UserPolicy` autoriza los cambios de la cuenta titular y restringe las invitaciones a administradores verificados.
 
 Las rutas privadas combinan la sesión web, la comprobación del hash de contraseña en sesión y el correo verificado. La administración de sesiones, el segundo factor y las invitaciones requieren confirmación reciente de contraseña. La lista de sesiones se limita a la cuenta y utiliza identificadores derivados para operar sobre sesiones de base de datos. Los archivos de perfil usan el disco privado y se consultan por medio del controlador autorizado.
+
+## Dashboard privado
+
+`DashboardController` entrega el contexto y la configuración de widgets en la primera respuesta. Inertia solicita después los registros visibles. El frontend carga el listado y el calendario en un segmento separado. La búsqueda limita los resultados por catálogo y responde solo dentro del contexto activo.
+
+`AlcanceOrganizacion` aplica el mismo alcance al dashboard, al buscador, a los catálogos y al CSV. Los administradores empresariales ven toda su empresa. Para integrantes, el cargo determina el departamento, su planta y su sede. Los integrantes sin cargo pueden consultar los datos institucionales y los widgets generales. El permiso de aprobación puede habilitarse en un cargo. Las preferencias de widgets pertenecen a la membresía. Un cambio de empresa conserva las preferencias de cada contexto.
+
+Los indicadores consultan los catálogos visibles. La actividad, las notificaciones y las alertas aprovechan el resultado de exportaciones de la cuenta. Los CSV guardan el alcance aplicado al generarse. Una asignación más restrictiva impide descargar archivos históricos con otro alcance. Los módulos sin fuente operativa muestran su estado. La demostración usa registros ficticios en una empresa identificada explícitamente.

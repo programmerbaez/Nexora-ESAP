@@ -11,16 +11,21 @@ final class Membresia extends Model
 {
     protected $table = 'membresias';
 
-    protected $fillable = ['user_id', 'rol', 'revocada_en'];
+    protected $fillable = ['user_id', 'rol', 'revocada_en', 'cargo_id', 'preferencias_dashboard'];
 
     protected function casts(): array
     {
-        return ['revocada_en' => 'datetime'];
+        return ['revocada_en' => 'datetime', 'preferencias_dashboard' => 'array'];
     }
 
     public function scopeActiva(Builder $consulta): Builder
     {
         return $consulta->whereNull('revocada_en');
+    }
+
+    public function cargo(): BelongsTo
+    {
+        return $this->belongsTo(Cargo::class);
     }
 
     public function empresa(): BelongsTo

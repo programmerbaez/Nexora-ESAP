@@ -16,7 +16,7 @@ final class Empresa extends Model
 
     protected function casts(): array
     {
-        return ['configuracion_documental' => 'array'];
+        return ['configuracion_documental' => 'array', 'es_demostracion' => 'boolean'];
     }
 
     public function membresias(): HasMany

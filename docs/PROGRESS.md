@@ -54,6 +54,14 @@
 - [x] Validar la migración, la carga idempotente de los seeders ficticios y las referencias cruzadas en PostgreSQL 17.12.
 - [x] Completar 34 pruebas y 407 aserciones con Pest, verificar la compilación y recorrer en Brave el asistente, el cambio de empresa, el logotipo, una exportación real en cola y la vista de 320 px.
 
+## Etapa 1.2. Dashboard empresarial privado
+
+- [x] Incorporar el espacio de trabajo autenticado, el menú dinámico, el selector de empresa y sede, el buscador, las bandejas y los accesos rápidos.
+- [x] Mostrar indicadores de la estructura visible y actividad de exportaciones. Incorporar estados pendientes y datos ficticios identificados para la demostración.
+- [x] Guardar por membresía el orden y la visibilidad de widgets y aplicar el alcance por departamento a la búsqueda, los catálogos y los CSV.
+- [x] Verificar 40 pruebas y 570 aserciones con Pest, TypeScript, Pint y Vite. Aplicar y revertir la migración en SQLite y PostgreSQL 17.12.
+- [x] Probar en Brave la navegación, la búsqueda, las bandejas, la persistencia de preferencias y la accesibilidad básica en escritorio y móvil.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

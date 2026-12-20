@@ -15,6 +15,7 @@ final class ExigirEmpresaActiva
     {
         $membresia = $this->contexto->activa($request);
         abort_unless($membresia && $membresia->empresa_id === (int) $request->route('empresa'), 404);
+        $request->attributes->set('membresiaValidada', $membresia);
         $request->attributes->set('empresaValidada', $membresia->empresa);
 
         $respuesta = $next($request);

@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Core\Dashboard;
+
+use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+
+final class WidgetsDashboard
+{
+    private const TITULOS = [
+        'indicadores' => 'Indicadores empresariales', 'tareas' => 'Tareas pendientes',
+        'aprobaciones' => 'Solicitudes por aprobar', 'actividad' => 'Actividad reciente',
+        'calendario' => 'Calendario', 'comunicados' => 'Comunicados internos',
+        'documentos' => 'Documentos recientes', 'modulos' => 'Accesos a módulos',
+        'alertas' => 'Alertas operativas',
+    ];
+
+    public function disponibles(AlcanceOrganizacion $alcance): array
+    {
+        $administrador = $alcance->administrador();
+        $cargo = $alcance->membresia->cargo;
+        $permitidos = ['indicadores', 'actividad', 'comunicados', 'modulos'];
+        if ($administrador || $cargo) {
+            array_push($permitidos, 'tareas', 'calendario', 'documentos', 'alertas');
+        }
+        if ($administrador || $cargo?->dashboard_aprueba) {
+            $permitidos[] = 'aprobaciones';
+        }
+
+        return array_intersect_key(self::TITULOS, array_flip($permitidos));
+    }
+
+    public function datos(AlcanceOrganizacion $alcance, ?int $sede, array $permitidos): array
+    {
+        $empresa = $alcance->membresia->empresa;
+        $usaAlertas = isset($permitidos['alertas']);
+        $exportaciones = $this->exportaciones($alcance)->whereIn('estado', ['lista', 'fallida', 'rechazada'])
+            ->latest()->limit(8)->get(['estado', 'created_at']);
+        $estados = [
+            'lista' => ['Exportación disponible', 'Puedes descargarla desde la organización.'],
+            'fallida' => ['Exportación fallida', 'La solicitud de CSV no pudo completarse.'],
+            'rechazada' => ['Exportación rechazada', 'La solicitud no tenía acceso vigente al procesarse.'],
+        ];
+        $eventos = $exportaciones->map(fn ($fila) => [
+            'titulo' => $estados[$fila->estado][0], 'detalle' => $estados[$fila->estado][1],
+            'fecha' => $fila->created_at->toISOString(), 'estado' => $fila->estado,
+        ]);
+        // Las exportaciones son de ámbito empresarial. No se atribuyen a una sede.
+        $datos = [
+            'indicadores' => collect(['sedes' => 'Sedes visibles', 'plantas' => 'Plantas visibles', 'departamentos' => 'Departamentos visibles'])
+                ->map(fn ($etiqueta, $relacion) => ['titulo' => $etiqueta, 'valor' => $alcance->consulta($relacion, $sede)->count()])->values(),
+            'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->map(fn ($clave) => [
+                'titulo' => config("empresas.modulos.{$clave}", $clave),
+                'href' => $clave === 'administracion' ? route('empresas.organizacion', $empresa->id, false) : null,
+                'detalle' => $clave === 'administracion' ? 'Consulta la estructura empresarial.' : 'Módulo operativo en desarrollo.',
+            ]),
+            'actividad' => $sede === null ? $eventos : [],
+            'notificaciones' => $eventos,
+            'mensajes' => [],
+        ];
+
+        if ($usaAlertas) {
+            $datos['alertas'] = $sede === null ? $eventos->whereIn('estado', ['fallida', 'rechazada'])->values() : [];
+        }
+
+        if ($empresa->es_demostracion) {
+            $tipos = array_merge(array_keys($permitidos), ['notificaciones', 'mensajes']);
+            $registro = $this->eventosDemo($alcance, $sede)->whereIn('tipo', $tipos)
+                ->orderBy('fecha')->orderBy('id')->get(['tipo', 'titulo', 'detalle', 'fecha'])->groupBy('tipo');
+            foreach ($registro as $tipo => $filas) {
+                $datos[$tipo] = $filas->map(fn ($fila) => [
+                    'titulo' => $fila->titulo, 'detalle' => $fila->detalle, 'fecha' => $fila->fecha, 'ficticio' => true,
+                ])->values();
+            }
+        }
+
+        return $datos;
+    }
+
+    private function exportaciones(AlcanceOrganizacion $alcance)
+    {
+        return $alcance->membresia->empresa->exportaciones()->where('user_id', $alcance->membresia->user_id)
+            ->when(! $alcance->administrador(), fn ($consulta) => $consulta->where(fn ($filtro) => $filtro
+                ->where('estado', '!=', 'lista')->orWhere('alcance_datos', $alcance->firmaExportacion())));
+    }
+
+    private function eventosDemo(AlcanceOrganizacion $alcance, ?int $sede): Builder
+    {
+        $consulta = DB::table('eventos_dashboard_demo')->where('empresa_id', $alcance->membresia->empresa_id);
+
+        if (! $alcance->administrador()) {
+            $consulta->where(fn (Builder $filtro) => $filtro->whereNull('departamento_id')
+                ->when($alcance->departamentoId(), fn (Builder $filtro, int $id) => $filtro->orWhere('departamento_id', $id)));
+        }
+        if ($sede !== null) {
+            $consulta->where(fn (Builder $filtro) => $filtro->whereNull('departamento_id')
+                ->orWhereIn('departamento_id', $alcance->consulta('departamentos', $sede)->select('id')));
+        }
+
+        return $consulta;
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Core\Empresas\Http;
 
+use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ArchivosEmpresa;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Aplicacion\IncorporarEmpresa;
@@ -39,6 +40,7 @@ final class EmpresaController
         $membresia = $contexto->membresia($request->user(), (int) $datos['empresa_id']);
         abort_unless($membresia, 404);
         $request->session()->put(ContextoEmpresa::SESION, $membresia->empresa_id);
+        $request->session()->forget('dashboard.sede');
         Inertia::clearHistory();
 
         return to_route('empresas.organizacion', ['empresa' => $membresia->empresa_id]);
@@ -75,6 +77,7 @@ final class EmpresaController
 
         if ($request->user()->is($administrador)) {
             $request->session()->put(ContextoEmpresa::SESION, $empresa->id);
+            $request->session()->forget('dashboard.sede');
             Inertia::clearHistory();
 
             return to_route('empresas.organizacion', ['empresa' => $empresa->id])->with('status', 'Empresa incorporada.');
@@ -88,10 +91,14 @@ final class EmpresaController
         $empresa = $this->empresa($request);
         Gate::authorize('view', $empresa);
         $administrar = $request->user()->can('administrar', $empresa);
-        $catalogos = collect(config('empresas.catalogos'))->map(function (array $catalogo) use ($empresa) {
+        $alcance = new AlcanceOrganizacion($request->attributes->get('membresiaValidada'));
+        $catalogos = collect(config('empresas.catalogos'))->map(function (array $catalogo) use ($alcance) {
             $columnas = ['id', 'codigo', 'nombre'];
             if (isset($catalogo['campo'])) {
                 $columnas[] = $catalogo['campo'];
+            }
+            if ($catalogo['relacion'] === 'cargos') {
+                $columnas[] = 'dashboard_aprueba';
             }
             if ($catalogo['relacion'] === 'sedes') {
                 array_push($columnas, 'ciudad', 'direccion');
@@ -101,7 +108,7 @@ final class EmpresaController
                 'etiqueta' => $catalogo['etiqueta'],
                 'padre' => $catalogo['padre'] ?? null,
                 'campo' => $catalogo['campo'] ?? null,
-                'filas' => $empresa->{$catalogo['relacion']}()->orderBy('nombre')->get($columnas),
+                'filas' => $alcance->consulta($catalogo['relacion'])->orderBy('nombre')->get($columnas),
             ];
         });
 
@@ -113,9 +120,11 @@ final class EmpresaController
             'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->map(fn ($clave) => config("empresas.modulos.{$clave}", $clave)),
             'catalogos' => $catalogos,
             'administrar' => $administrar,
-            'membresias' => $administrar ? $empresa->membresias()->activa()->with('usuario:id,name,email')->get()
-                ->map(fn ($membresia) => ['id' => $membresia->id, 'rol' => $membresia->rol, 'nombre' => $membresia->usuario->name, 'correo' => $membresia->usuario->email, 'propia' => $membresia->user_id === $request->user()->id]) : [],
-            'exportaciones' => $empresa->exportaciones()->where('user_id', $request->user()->id)->latest()->limit(10)->get(['id', 'estado', 'created_at']),
+            'membresias' => $administrar ? $empresa->membresias()->activa()->with(['usuario:id,name,email', 'cargo:id,nombre'])->get()
+                ->map(fn ($membresia) => ['id' => $membresia->id, 'rol' => $membresia->rol, 'nombre' => $membresia->usuario->name, 'correo' => $membresia->usuario->email, 'propia' => $membresia->user_id === $request->user()->id, 'cargo' => $membresia->cargo?->nombre]) : [],
+            'exportaciones' => $empresa->exportaciones()->where('user_id', $request->user()->id)->when(! $alcance->administrador(), fn ($consulta) => $consulta->where(fn ($filtro) => $filtro
+                ->where('estado', '!=', 'lista')->orWhere('alcance_datos', $alcance->firmaExportacion())))
+                ->latest()->limit(10)->get(['id', 'estado', 'created_at']),
         ]);
     }
 
@@ -143,6 +152,9 @@ final class EmpresaController
                 $reglas['direccion'] = ['nullable', 'string', 'max:180'];
             }
 
+            if ($definicion['relacion'] === 'cargos') {
+                $reglas['dashboard_aprueba'] = ['sometimes', 'boolean'];
+            }
             $datos = $request->validate($reglas);
             $fila ? $fila->update($datos) : $relacion->create($datos);
         });
@@ -152,18 +164,21 @@ final class EmpresaController
 
     public function asignar(Request $request)
     {
-        $datos = $request->validate(['correo' => ['required', 'email', 'max:254'], 'rol' => ['required', 'in:administrador,integrante']]);
+        $datos = $request->validate(['correo' => ['required', 'email', 'max:254'], 'rol' => ['required', 'in:administrador,integrante'], 'cargo_id' => ['sometimes', 'nullable', 'integer']]);
         $this->administrar($request, function (Empresa $empresa) use ($datos) {
             $usuario = User::where('email', mb_strtolower($datos['correo']))->whereNotNull('email_verified_at')->first();
             if (! $usuario) {
                 throw ValidationException::withMessages(['correo' => 'Indica el correo de una cuenta previamente verificada.']);
+            }
+            if (isset($datos['cargo_id']) && ! $empresa->cargos()->whereKey($datos['cargo_id'])->exists()) {
+                throw ValidationException::withMessages(['cargo_id' => 'Selecciona un cargo de esta empresa.']);
             }
             $membresia = $empresa->membresias()->where('user_id', $usuario->id)->first();
             if ($membresia && $datos['rol'] !== 'administrador') {
                 $this->conservarAdministrador($empresa, $membresia);
             }
 
-            $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null]);
+            $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null, ...array_intersect_key($datos, ['cargo_id' => true])]);
         });
 
         return back()->with('status', 'Membresía guardada.');
@@ -215,6 +230,8 @@ final class EmpresaController
         $empresa = $this->empresa($request);
         Gate::authorize('view', $empresa);
         $archivo = $empresa->exportaciones()->where('user_id', $request->user()->id)->where('estado', 'lista')->findOrFail($exportacion);
+        $alcance = new AlcanceOrganizacion($request->attributes->get('membresiaValidada'));
+        abort_unless($alcance->administrador() || $archivo->alcance_datos === $alcance->firmaExportacion(), 404);
         $ruta = $archivos->exportacion($archivo);
         abort_unless(Storage::disk('local')->exists($ruta), 404);
 

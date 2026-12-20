@@ -10,9 +10,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Confirmacion } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/field';
 
-type Fila = { id: number; codigo: string; nombre: string; ciudad?: string; direccion?: string } & Record<string, string | number | undefined>;
+type Fila = { id: number; codigo: string; nombre: string; ciudad?: string; direccion?: string } & Record<string, string | number | boolean | undefined>;
 type Catalogo = { etiqueta: string; padre: string | null; campo: string | null; filas: Fila[] };
-type Vinculo = { id: number; nombre: string; correo: string; rol: string; propia: boolean };
+type Vinculo = { id: number; nombre: string; correo: string; rol: string; propia: boolean; cargo: string | null };
 type Exportacion = { id: string; estado: 'lista' | 'pendiente' | 'rechazada' | 'fallida'; created_at: string };
 type Empresa = {
     id: number; nombre: string; razon_social: string; identificacion_tributaria: string; pais: string;
@@ -31,13 +31,13 @@ function ListaCatalogo({ clave, datos, padre, base, administrar }: {
 }) {
     const [edicion, cambiarEdicion] = useState<number | null>(null);
     const campo = datos.campo;
-    const vacio = { codigo: '', nombre: '', ciudad: '', direccion: '', [campo ?? '_']: '' };
+    const vacio = { codigo: '', nombre: '', ciudad: '', direccion: '', dashboard_aprueba: '0', [campo ?? '_']: '' };
     const formulario = useForm<Record<string, string>>(vacio);
     const errores: Record<string, string | undefined> = formulario.errors;
 
     function editar(fila: Fila) {
         formulario.setData({
-            ...vacio, codigo: fila.codigo, nombre: fila.nombre, ciudad: fila.ciudad ?? '', direccion: fila.direccion ?? '',
+            ...vacio, codigo: fila.codigo, nombre: fila.nombre, ciudad: fila.ciudad ?? '', direccion: fila.direccion ?? '', dashboard_aprueba: fila.dashboard_aprueba ? '1' : '0',
             ...(campo ? { [campo]: String(fila[campo] ?? '') } : {}),
         });
         formulario.clearErrors();
@@ -84,6 +84,11 @@ function ListaCatalogo({ clave, datos, padre, base, administrar }: {
                     {atributos => <Input {...atributos} value={formulario.data.direccion} onChange={evento => formulario.setData('direccion', evento.target.value)} />}
                 </Field>
             </>}
+            {clave === 'cargos' && <label className="flex min-h-10 items-center gap-2 text-sm font-semibold">
+                <input className="size-4 accent-primary" type="checkbox" checked={formulario.data.dashboard_aprueba === '1'}
+                    onChange={evento => formulario.setData('dashboard_aprueba', evento.target.checked ? '1' : '0')} />
+                Mostrar solicitudes por aprobar para este cargo
+            </label>}
             <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button type="submit" disabled={formulario.processing}>Guardar registro</Button>
                 {edicion && <Button variante="secundario" onClick={() => { formulario.setData(vacio); formulario.clearErrors(); cambiarEdicion(null); }}>Cancelar edición</Button>}
@@ -96,7 +101,7 @@ export default function Organizacion({ empresa, modulos, catalogos, administrar,
     empresa: Empresa; modulos: string[]; catalogos: Record<string, Catalogo>; administrar: boolean; membresias: Vinculo[]; exportaciones: Exportacion[];
 }) {
     const base = `/empresas/${empresa.id}`;
-    const vinculo = useForm({ correo: '', rol: 'integrante' });
+    const vinculo = useForm({ correo: '', rol: 'integrante', cargo_id: '' });
     const logo = useForm<{ logo: File | null }>({ logo: null });
     const configuracion = empresa.configuracion_documental;
     const formatoFecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: empresa.zona_horaria });
@@ -165,7 +170,7 @@ export default function Organizacion({ empresa, modulos, catalogos, administrar,
                 {administrar && <Card>
                     <CardHeader><h2 className="font-bold">Membresías empresariales</h2></CardHeader>
                     <CardContent className="grid gap-4">
-                        <form className="grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]" onSubmit={evento => {
+                        <form className="grid items-end gap-3 sm:grid-cols-2" onSubmit={evento => {
                             evento.preventDefault();
                             vinculo.post(`${base}/membresias`, { preserveScroll: true, onSuccess: () => vinculo.reset() });
                         }}>
@@ -176,13 +181,21 @@ export default function Organizacion({ empresa, modulos, catalogos, administrar,
                                     <option value="integrante">Integrante</option><option value="administrador">Administrador</option>
                                 </Select>}
                             </Field>
-                            <Button type="submit" disabled={vinculo.processing}>Asignar membresía</Button>
+                            <Field etiqueta="Cargo y departamento" error={vinculo.errors.cargo_id}>
+                                {atributos => <Select {...atributos} value={vinculo.data.cargo_id} onChange={evento => vinculo.setData('cargo_id', evento.target.value)}>
+                                    <option value="">Sin asignación departamental</option>
+                                    {catalogos.cargos.filas.map(cargo => <option key={cargo.id} value={cargo.id}>
+                                        {cargo.nombre} · {catalogos.departamentos.filas.find(fila => fila.id === cargo.departamento_id)?.nombre}
+                                    </option>)}
+                                </Select>}
+                            </Field>
+                            <div><Button type="submit" disabled={vinculo.processing}>Asignar membresía</Button></div>
                         </form>
                         <ul className="divide-y">
                             {membresias.map(membresia => <li key={membresia.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                                 <div className="min-w-0">
                                     <p className="wrap-anywhere text-sm font-semibold">{membresia.nombre}{membresia.propia && ' (tu cuenta)'}</p>
-                                    <p className="wrap-anywhere text-sm text-muted-foreground">{membresia.correo} · {membresia.rol === 'administrador' ? 'Administrador' : 'Integrante'}</p>
+                                    <p className="wrap-anywhere text-sm text-muted-foreground">{membresia.correo} · {membresia.rol === 'administrador' ? 'Administrador' : 'Integrante'}{membresia.cargo && ` · ${membresia.cargo}`}</p>
                                 </div>
                                 <Confirmacion titulo="¿Revocar esta membresía?" descripcion="La persona perderá el acceso a esta empresa."
                                     disparador={<Button variante="secundario">Revocar membresía</Button>}

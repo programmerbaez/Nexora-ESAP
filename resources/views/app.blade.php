@@ -32,6 +32,9 @@
                 <link inertia="canonical" rel="canonical" href="{{ $portalSeo['url'] }}">
             @endif
         @endisset
+        @isset($dashboardPrivado)
+            <meta inertia="robots" name="robots" content="noindex, nofollow">
+        @endisset
         @inertiaHead
     </head>
     <body class="antialiased">

@@ -2,6 +2,7 @@
 
 namespace App\Core\Empresas\Trabajo;
 
+use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ArchivosEmpresa;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Modelos\Empresa;
@@ -32,17 +33,19 @@ final class ExportarOrganizacion implements ShouldQueue
             }
 
             $usuario = User::find($this->usuarioId);
-            if (! $usuario || ! $contexto->membresia($usuario, $this->empresaId)) {
+            $membresia = $usuario ? $contexto->membresia($usuario, $this->empresaId) : null;
+            if (! $membresia) {
                 $exportacion->update(['estado' => 'rechazada']);
 
                 return;
             }
 
+            $alcance = new AlcanceOrganizacion($membresia);
             $flujo = fopen('php://temp', 'w+b');
             try {
                 fputcsv($flujo, ['Catálogo', 'Código', 'Nombre', 'Referencia interna'], ',', '"', '');
                 foreach (config('empresas.catalogos') as $catalogo) {
-                    foreach ($empresa->{$catalogo['relacion']}()->orderBy('id')->cursor() as $fila) {
+                    foreach ($alcance->consulta($catalogo['relacion'])->orderBy('id')->cursor() as $fila) {
                         fputcsv($flujo, [
                             $catalogo['etiqueta'], $this->celda($fila->codigo), $this->celda($fila->nombre),
                             isset($catalogo['campo']) ? $fila->{$catalogo['campo']} : '',
@@ -55,7 +58,7 @@ final class ExportarOrganizacion implements ShouldQueue
                     throw new RuntimeException('No se pudo guardar la exportación.');
                 }
 
-                $exportacion->update(['estado' => 'lista']);
+                $exportacion->update(['estado' => 'lista', 'alcance_datos' => $alcance->firmaExportacion()]);
             } finally {
                 fclose($flujo);
             }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Dashboard\DashboardController;
 use App\Core\Empresas\Http\EmpresaController;
 use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
@@ -7,15 +8,21 @@ use App\Core\Presentation\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-foreach (collect(config('portal.paginas'))->except('acceso') as $pagina => $contenido) {
+foreach (collect(config('portal.paginas'))->except(['acceso', 'dashboard']) as $pagina => $contenido) {
     $ruta = Route::get($contenido['ruta'], PortalController::class)->defaults('pagina', $pagina);
 
     match ($pagina) {
         'inicio' => $ruta->name('inicio'),
-        'dashboard' => $ruta->middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->name('dashboard'),
         default => $ruta->name('portal.'.$pagina),
     };
 }
+
+Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->prefix('dashboard')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/contexto', [DashboardController::class, 'seleccionar'])->name('dashboard.contexto');
+    Route::patch('/preferencias', [DashboardController::class, 'personalizar'])->name('dashboard.preferencias');
+    Route::get('/buscar', [DashboardController::class, 'buscar'])->middleware('throttle:30,1')->name('dashboard.buscar');
+});
 
 Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->prefix('cuenta')->group(function () {
     Route::get('/', [CuentaController::class, 'perfil'])->name('cuenta.perfil');

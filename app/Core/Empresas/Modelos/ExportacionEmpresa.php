@@ -11,5 +11,5 @@ final class ExportacionEmpresa extends Model
 
     protected $table = 'exportaciones_empresa';
 
-    protected $fillable = ['user_id', 'estado'];
+    protected $fillable = ['user_id', 'estado', 'alcance_datos'];
 }

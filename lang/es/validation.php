@@ -6,6 +6,7 @@ return [
     'distinct' => 'El campo :attribute contiene un valor repetido.',
     'exists' => 'La referencia seleccionada para :attribute no está disponible.',
     'integer' => 'El campo :attribute debe ser un número entero.',
+    'list' => 'Envía una lista ordenada para :attribute.',
     'present' => 'Incluye el campo :attribute.',
     'regex' => 'El formato de :attribute no es válido.',
     'timezone' => 'Indica una zona horaria IANA válida.',

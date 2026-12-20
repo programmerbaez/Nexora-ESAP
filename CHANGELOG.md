@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 2026-12-10 · Dashboard empresarial privado
+
+- Añadidos selector de empresa y sede, buscador, accesos rápidos, bandejas y disposición de widgets persistente por membresía.
+- Incorporados datos reales de la organización y las exportaciones, carga diferida y una demostración identificada con seeders ficticios.
+- Aplicado el alcance por cargo y departamento a consultas, búsquedas y exportaciones, incluida la revisión de CSV históricos al descargar.
+
+
 ## 2026-12-10 · Núcleo multiempresa
 
 - Añadidas empresas, sedes, plantas, departamentos, centros de costos, cargos y membresías con restricciones entre empresas.

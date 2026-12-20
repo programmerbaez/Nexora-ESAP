@@ -4,8 +4,8 @@ namespace App\Core\Presentation\Console;
 
 use App\Core\Empresas\Modelos\Empresa;
 use App\Models\User;
+use Database\Seeders\DashboardDemoSeeder;
 use Database\Seeders\EmpresaAlimentariaSeeder;
-use Database\Seeders\OrganizacionAlimentariaSeeder;
 use Illuminate\Console\Command;
 
 final class EmpresaDemo extends Command
@@ -30,7 +30,7 @@ final class EmpresaDemo extends Command
             return self::FAILURE;
         }
 
-        $this->call('db:seed', ['--class' => OrganizacionAlimentariaSeeder::class]);
+        $this->call('db:seed', ['--class' => DashboardDemoSeeder::class]);
         $empresa = Empresa::where('pais', 'CO')->where('identificacion_tributaria', EmpresaAlimentariaSeeder::IDENTIFICACION)->sole();
         $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => 'administrador', 'revocada_en' => null]);
         $this->info('Empresa ficticia disponible en el selector de empresas.');

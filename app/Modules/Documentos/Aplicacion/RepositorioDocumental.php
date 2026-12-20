@@ -106,9 +106,9 @@ final class RepositorioDocumental
                         if (! $flujo) {
                             throw new RuntimeException('No se pudo abrir el archivo recibido.');
                         }
-                        $nuevos[] = $id;
                         try {
                             $this->almacen->guardar($vigente->empresa(), $id, $flujo);
+                            $nuevos[] = $this->almacen->retiro($vigente->empresa(), $id);
                         } finally {
                             if (is_resource($flujo)) {
                                 fclose($flujo);
@@ -123,8 +123,8 @@ final class RepositorioDocumental
                 }
             });
         } catch (\Throwable $error) {
-            foreach ($nuevos as $id) {
-                rescue(fn () => $this->almacen->retirar($acceso->empresa(), $id));
+            foreach ($nuevos as $retirar) {
+                rescue($retirar);
             }
             throw $error;
         }
@@ -286,7 +286,7 @@ final class RepositorioDocumental
             foreach (array_keys($blobs) as $blob) {
                 if (! $vigente->consulta()->where('blob_id', $blob)->exists()) {
                     $this->blobs($vigente->empresa())->where('id', $blob)->delete();
-                    DB::afterCommit(fn () => $this->almacen->retirar($vigente->empresa(), $blob));
+                    DB::afterCommit($this->almacen->retiro($vigente->empresa(), $blob));
                 }
             }
         });

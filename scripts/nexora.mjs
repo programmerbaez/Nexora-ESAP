@@ -172,6 +172,7 @@ async function supervisar(puerto, trabajador) {
         }
         if (trabajador) {
             servicio('la cola SQLite', ['artisan', 'queue:work', 'database', '--sleep=2', '--timeout=0', '--no-interaction']);
+            servicio('el programador', ['artisan', 'schedule:work', '--no-interaction']);
         }
         process.once('message', mensaje => {
             if (mensaje === 'recibido') {

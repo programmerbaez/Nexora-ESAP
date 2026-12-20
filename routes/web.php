@@ -6,7 +6,11 @@ use App\Core\Empresas\Http\EmpresaController;
 use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
 use App\Core\Presentation\Http\Controllers\PortalController;
+use App\Modules\Documentos\Presentacion\AlmacenesController;
+use App\Modules\Documentos\Presentacion\DropboxWebhookController;
+use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
 use App\Modules\Documentos\Presentacion\RepositorioController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -48,6 +52,15 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
         Route::prefix('documentos')->name('documentos.')->group(function () {
             Route::get('/', [RepositorioController::class, 'explorar'])->name('explorar');
+            Route::prefix('almacenamiento')->name('almacenes.')->group(function () {
+                Route::get('/', [AlmacenesController::class, 'index'])->name('index');
+                Route::middleware(['password.confirm', 'throttle:20,1'])->group(function () {
+                    Route::post('/conectar', [AlmacenesController::class, 'conectar'])->name('conectar');
+                    Route::post('/operar', [AlmacenesController::class, 'operar'])->name('operar');
+                    Route::post('/dropbox', [AlmacenesController::class, 'iniciarDropbox'])->block()->name('dropbox.iniciar');
+                    Route::get('/dropbox/regreso', [AlmacenesController::class, 'regresarDropbox'])->block()->name('dropbox.regreso');
+                });
+            });
             Route::get('/destinos', [RepositorioController::class, 'destinos'])->name('destinos');
             Route::post('/carpetas', [RepositorioController::class, 'carpeta'])->name('carpeta');
             Route::post('/cargas', [RepositorioController::class, 'cargar'])->name('cargar');
@@ -91,3 +104,11 @@ Route::get('/desarrollo/componentes', function () {
 Route::get('/up', fn () => response()->json(['estado' => 'operativo']))
     ->withoutMiddleware('web')
     ->name('salud');
+
+Route::get('/integraciones/dropbox/webhook', [DropboxWebhookController::class, 'verificar']);
+Route::post('/integraciones/dropbox/webhook', [DropboxWebhookController::class, 'recibir'])
+    ->withoutMiddleware(ValidateCsrfToken::class);
+
+Route::post('/integraciones/objetos/{tipo}/{empresa}/webhook', ObjetosWebhookController::class)
+    ->whereIn('tipo', ['s3', 'minio'])->whereNumber('empresa')
+    ->withoutMiddleware(ValidateCsrfToken::class);

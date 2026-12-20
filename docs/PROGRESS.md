@@ -78,7 +78,14 @@
 - [x] Almacenar contenidos en un disco local privado y conservar referencias entre módulos sin duplicar bytes. Mostrar documentos recientes autorizados en el dashboard.
 - [x] Verificar 54 pruebas y 820 aserciones con Pest en SQLite. Ejecutar las 5 pruebas documentales y sus 170 aserciones en PostgreSQL. Aplicar, revertir y volver a aplicar la migración en ambos motores. Verificar Composer, Pint, TypeScript, Vite y la caché de rutas.
 - [x] Probar en Brave sobre macOS Intel la carga múltiple, el arrastre, la vista previa, la descarga, la copia, los favoritos, la restauración, la búsqueda y la vista de 320 px. Axe no detectó infracciones en la vista comprobada.
-- [ ] Incorporar y verificar adaptadores de Dropbox, S3 y MinIO e integrar un analizador automático.
+- [x] Incorporar adaptadores local, Dropbox OAuth, Amazon S3 y MinIO con proveedor principal por empresa.
+- [x] Añadir validación de conexiones, credenciales cifradas, sincronización paginada, avisos autenticados, reintentos y reconciliación.
+- [x] Implementar migración con comprobación SHA-256, historial de conflictos, importación revisada y restauración de archivos ausentes.
+- [x] Probar local con disco temporal y Dropbox, S3 y MinIO con mocks. La [guía de proveedores](ALMACENAMIENTO_DOCUMENTAL.md) detalla la cobertura.
+- [x] Verificar 62 pruebas y 915 aserciones en SQLite, y 13 pruebas documentales y 265 aserciones en PostgreSQL 17.12. Aplicar, revertir y volver a aplicar la migración en ambos motores. Validar Composer, Pint, TypeScript, Vite, caché de rutas y arranque en una instalación descartable.
+- [x] Comprobar en Brave el acceso al panel, la confirmación de contraseña, el proveedor local y su validación, con axe y un ancho de 320 px.
+- [ ] Verificar conexiones con cuentas reales de Dropbox y Amazon S3, y con una instancia real de MinIO.
+- [ ] Integrar un analizador automático de archivos.
 
 ## Etapas pendientes
 

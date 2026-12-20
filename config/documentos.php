@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'dropbox' => ['clave' => env('DOCUMENTOS_DROPBOX_CLAVE'), 'secreto' => env('DOCUMENTOS_DROPBOX_SECRETO')],
+    'minio' => ['endpoint' => env('DOCUMENTOS_MINIO_ENDPOINT')],
+    'objetos_webhook_token' => env('DOCUMENTOS_OBJETOS_WEBHOOK_TOKEN'),
     'disco' => env('DOCUMENTOS_DISCO', 'documentos'),
     'cuota_bytes' => (int) env('DOCUMENTOS_CUOTA_BYTES', 1073741824),
     'maximo_kb' => (int) env('DOCUMENTOS_MAXIMO_KB', 20480),

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-11 · Proveedores de almacenamiento documental
+
+- Añadidas conexiones por empresa para Dropbox corporativo mediante OAuth, Amazon S3 y MinIO, con almacenamiento local predeterminado y credenciales cifradas.
+- Incorporados validación, sincronización incremental, avisos autenticados, historial de errores y conciliación de contenido externo.
+- Habilitada la migración verificada entre proveedores y la restauración de archivos ausentes desde una copia coincidente.
+
 ## 2026-12-10 · Gestión documental centralizada
 
 - Incorporado el explorador privado por empresa con importación jerárquica, vista previa, búsqueda, favoritos, recientes, metadatos y papelera.

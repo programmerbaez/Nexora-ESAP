@@ -3,6 +3,7 @@
 use App\Core\Presentation\Console\CrearAdministrador;
 use App\Core\Presentation\Console\EmpresaDemo;
 use App\Core\Presentation\Http\HandleInertiaRequests;
+use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,5 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'recovery_code', 'token']);
+        $exceptions->render(function (ErrorAlmacen $error) {
+            return $error->motivo === 'conflicto'
+                ? response('El contenido almacenado presenta un conflicto de integridad.', 409)
+                : response('El almacenamiento documental no está disponible.', 503, $error->espera > 0 ? ['Retry-After' => $error->espera] : []);
+        });
+        $exceptions->dontFlash(['code', 'recovery_code', 'token', 'clave', 'secreto']);
     })->create();

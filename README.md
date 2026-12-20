@@ -117,9 +117,9 @@ Desde **Dashboard → Documentos**, elige la empresa activa y abre su explorador
 
 Los administradores empresariales crean carpetas en la raíz, comparten internamente y controlan los movimientos, las copias, la purga y la cuota. Los demás integrantes ven los elementos concedidos en **Compartidos**. La edición permite cargar en las carpetas autorizadas y renombrar, etiquetar, describir o enviar archivos a la papelera. El permiso explícito más cercano prevalece sobre el heredado. Una copia conserva los metadatos y hereda los permisos del destino. La papelera conserva el espacio ocupado hasta que se purga la última referencia al contenido. Si un módulo aún mantiene un vínculo, el administrador debe gestionarlo en ese módulo antes de purgar el documento.
 
-Los archivos se guardan en el disco privado `documentos`. La cuota inicial es 1 GiB por empresa y el límite de aplicación es 20 MiB por archivo. Configura `DOCUMENTOS_CUOTA_BYTES`, `DOCUMENTOS_MAXIMO_KB` y los límites `upload_max_filesize`, `post_max_size` y `max_file_uploads` de PHP según el despliegue. La interfaz aplica el menor límite efectivo y divide importaciones grandes en lotes. Cada lote se confirma por separado. Si un lote falla, los anteriores se conservan. La vista previa integrada admite texto e imágenes PNG, JPEG y WebP. El PDF y los formatos ofimáticos se descargan como adjuntos.
+El almacenamiento predeterminado usa el disco privado `documentos`. La cuota inicial es 1 GiB por empresa y el límite de aplicación es 20 MiB por archivo. Configura `DOCUMENTOS_CUOTA_BYTES`, `DOCUMENTOS_MAXIMO_KB` y los límites `upload_max_filesize`, `post_max_size` y `max_file_uploads` de PHP según el despliegue. La interfaz aplica el menor límite efectivo y divide importaciones grandes en lotes. Cada lote se confirma por separado. Si un lote falla, los anteriores se conservan. La vista previa integrada admite texto e imágenes PNG, JPEG y WebP. El PDF y los formatos ofimáticos se descargan como adjuntos.
 
-Con `DOCUMENTOS_CUARENTENA=true`, los contenidos nuevos quedan bloqueados hasta recibir un dictamen. El operador autorizado del servidor revisa los archivos con su herramienta de análisis y registra el resultado con el SHA-256 del contenido examinado. El disco local los guarda en `storage/app/private/documentos/empresas/ID_EMPRESA/documentos/blobs/UUID_CONTENIDO`.
+Con `DOCUMENTOS_CUARENTENA=true`, los contenidos nuevos quedan bloqueados hasta recibir un dictamen. El operador autorizado del servidor revisa los archivos con su herramienta de análisis y registra el resultado con el SHA-256 del contenido examinado. Cuando el proveedor es local, los contenidos se guardan en `storage/app/private/documentos/empresas/ID_EMPRESA/documentos/blobs/UUID_CONTENIDO`.
 
 ```sh
 php artisan nexora:documentos-seguridad ID_EMPRESA
@@ -127,7 +127,9 @@ php artisan nexora:documentos-seguridad ID_EMPRESA UUID_CONTENIDO --veredicto=li
 php artisan nexora:documentos-seguridad ID_EMPRESA UUID_CONTENIDO --veredicto=rechazado --sha256=HUELLA
 ```
 
-Las integraciones con Dropbox, S3 y MinIO quedan para una etapa posterior. El instalador local funciona con el disco privado de Laravel. `npm run test:documentos` recorre el explorador en una empresa ficticia descartable con las variables de navegador y cuenta de la prueba del dashboard.
+En **Documentos → Administrar almacenamiento**, un administrador empresarial puede validar y conectar un proveedor, solicitar una migración o revisar cambios externos. La configuración de conexiones y las acciones administrativas requieren confirmar la contraseña. Los integrantes siguen accediendo a través de su cuenta del ERP y de los permisos documentales. Consulta la [guía de proveedores documentales](docs/ALMACENAMIENTO_DOCUMENTAL.md) para configurar credenciales, notificaciones y procesos de fondo.
+
+`npm run test:documentos` recorre el explorador en una empresa ficticia descartable con las variables de navegador y cuenta de la prueba del dashboard.
 
 ## Auditoría empresarial
 

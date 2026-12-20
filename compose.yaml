@@ -16,6 +16,10 @@ x-nexora: &nexora
     AUDITORIA_CLAVE: ${AUDITORIA_CLAVE:-}
     DOCUMENTOS_CUOTA_BYTES: ${DOCUMENTOS_CUOTA_BYTES:-1073741824}
     DOCUMENTOS_MAXIMO_KB: ${DOCUMENTOS_MAXIMO_KB:-20480}
+    DOCUMENTOS_DROPBOX_CLAVE: ${DOCUMENTOS_DROPBOX_CLAVE:-}
+    DOCUMENTOS_DROPBOX_SECRETO: ${DOCUMENTOS_DROPBOX_SECRETO:-}
+    DOCUMENTOS_OBJETOS_WEBHOOK_TOKEN: ${DOCUMENTOS_OBJETOS_WEBHOOK_TOKEN:-}
+    DOCUMENTOS_MINIO_ENDPOINT: ${DOCUMENTOS_MINIO_ENDPOINT:-}
     DOCUMENTOS_CUARENTENA: ${DOCUMENTOS_CUARENTENA:-false}
     AUDITORIA_RETENCION_DIAS: ${AUDITORIA_RETENCION_DIAS:-365}
     SESSION_DRIVER: database
@@ -94,9 +98,18 @@ services:
     user: www-data
     command: ["php", "artisan", "queue:work", "redis", "--sleep=2", "--tries=3", "--timeout=60", "--no-interaction"]
     stop_signal: SIGTERM
-    stop_grace_period: 70s
+    stop_grace_period: 85s
     volumes:
       - archivos:/var/www/html/storage/app
+    depends_on:
+      migraciones:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  programador:
+    <<: *nexora
+    user: www-data
+    command: ["php", "artisan", "schedule:work", "--no-interaction"]
     depends_on:
       migraciones:
         condition: service_completed_successfully

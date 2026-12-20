@@ -11,7 +11,7 @@ interface AlmacenDocumental
 
     public function huella(int $empresa, string $blob): string;
 
-    public function retirar(int $empresa, string $blob): void;
+    public function retiro(int $empresa, string $blob): callable;
 
     public function respuesta(int $empresa, string $blob, string $nombre, string $mime, bool $previa): StreamedResponse;
 }

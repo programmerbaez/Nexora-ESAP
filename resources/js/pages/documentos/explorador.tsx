@@ -351,6 +351,7 @@ export default function Explorador({ empresa, vista, consulta, pagina, siguiente
                     <span className="self-center text-sm">Página {pagina}</span>
                     {siguiente && <Link className={enlace} href={navegar(vista, pagina + 1)}>Siguiente</Link>}
                 </nav>}
+                {administrador && <Link href={base + '/almacenamiento'} className={enlace}>Administrar almacenamiento</Link>}
                 <Cuota base={base} cuota={cuota} ocupado={ocupado} administrador={administrador} />
             </div>
         </Entorno>

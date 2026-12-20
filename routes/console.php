@@ -3,8 +3,14 @@
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Modelos\Empresa;
+use App\Modules\Documentos\Aplicacion\GestionAlmacenes;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
+use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
+use App\Modules\Documentos\Infraestructura\FabricaAlmacenes;
+use App\Modules\Documentos\Trabajo\SincronizarAlmacen;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
 Artisan::command('nexora:auditoria {empresa : Identificador de la empresa} {--aplicar-retencion : Retira hasta 1000 eventos vencidos}', function (RegistroAuditoria $registro) {
@@ -61,3 +67,33 @@ Artisan::command('nexora:documentos-seguridad {empresa} {blob?} {--veredicto=} {
 
     return 0;
 })->purpose('Lista la cuarentena documental o registra el resultado de una revisión de seguridad');
+
+Schedule::call(function () {
+    foreach (DB::table('documentos_almacenes_principales')->where('tipo', '!=', 'local')->orderBy('empresa_id')->cursor() as $registro) {
+        SincronizarAlmacen::dispatch((int) $registro->empresa_id);
+    }
+})->name('documentos:sincronizar')->everyMinute()->withoutOverlapping();
+
+Artisan::command('nexora:documentos-migrar {empresa} {usuario} {proveedor}', function (GestionAlmacenes $gestion, FabricaAlmacenes $fabrica) {
+    $empresa = $this->argument('empresa');
+    $usuario = $this->argument('usuario');
+    $tipo = $this->argument('proveedor');
+    if (! ctype_digit($empresa) || ! ctype_digit($usuario) || ! in_array($tipo, ['local', 'dropbox', 's3', 'minio'], true)) {
+        $this->error('Indica una empresa, un administrador empresarial y un proveedor válidos.');
+
+        return 1;
+    }
+    $empresa = (int) $empresa;
+    $usuario = (int) $usuario;
+    try {
+        $origen = $fabrica->principal($empresa);
+        $gestion->administrar($empresa, $usuario, $tipo, 'migrar', fn () => $gestion->migrar($empresa, $tipo, $origen));
+    } catch (ErrorAlmacen $error) {
+        $this->error($error->getMessage());
+
+        return 1;
+    }
+    $this->info('Proveedor principal verificado y guardado.');
+
+    return 0;
+})->purpose('Migra y verifica el almacenamiento documental en una ventana de mantenimiento');

@@ -12,6 +12,7 @@ use App\Modules\Documentos\Presentacion\DropboxWebhookController;
 use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
 use App\Modules\Documentos\Presentacion\RepositorioController;
 use App\Modules\Mensajeria\Presentacion\ComunicacionesController;
+use App\Modules\Produccion\Presentacion\ProduccionController;
 use App\Modules\TalentoHumano\Presentacion\TalentoController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +54,18 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('produccion')->name('produccion.')->middleware('throttle:120,1')->group(function () {
+            Route::get('/', [ProduccionController::class, 'index'])->name('index');
+            Route::get('/datos', [ProduccionController::class, 'datos'])->name('datos');
+            Route::get('/genealogia/{id}', [ProduccionController::class, 'genealogia'])->whereNumber('id')->name('genealogia');
+            Route::post('/lineas', [ProduccionController::class, 'linea'])->name('linea');
+            Route::post('/recetas', [ProduccionController::class, 'receta'])->name('receta');
+            Route::post('/ordenes', [ProduccionController::class, 'planificar'])->name('planificar');
+            Route::post('/ordenes/{id}/iniciar', [ProduccionController::class, 'iniciar'])->whereNumber('id')->name('iniciar');
+            Route::post('/ordenes/{id}/paradas', [ProduccionController::class, 'parada'])->whereNumber('id')->name('parada');
+            Route::post('/ordenes/{id}/cerrar', [ProduccionController::class, 'cerrar'])->whereNumber('id')->name('cerrar');
+            Route::post('/ordenes/{id}/revertir', [ProduccionController::class, 'revertir'])->whereNumber('id')->name('revertir');
+        });
         Route::prefix('talento-humano')->name('talento-humano.')->middleware('throttle:120,1')->group(function () {
             Route::get('/', [TalentoController::class, 'index'])->name('index');
             Route::get('/datos', [TalentoController::class, 'datos'])->name('datos');

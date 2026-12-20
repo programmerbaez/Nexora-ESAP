@@ -29,6 +29,7 @@ final class Inventario
         $codigo = mb_strtoupper(trim($codigo));
         $lote = $ambito->tabla('inv_lotes')->where(['articulo_id' => $articulo, 'codigo' => $codigo])->first();
         if ($lote) {
+            abort_unless($lote->estado_calidad === 'disponible', 422, 'Lote retenido o revertido.');
             abort_unless($lote->vence_en === $vence, 409, 'El lote ya existe con otro vencimiento.');
             $id = $lote->id;
         } else {
@@ -77,12 +78,12 @@ final class Inventario
         $lote = $ambito->tabla('inv_lotes')->where(['id' => $saldo->lote_id, 'articulo_id' => $solicitud->articulo_id])->firstOrFail();
         $ambito->almacen((int) $saldo->almacen_id, 'compras', 'editar');
         abort_unless($solicitud->estado === 'aprobada', 409);
-        abort_unless($lote->id === $saldo->lote_id, 422);
+        abort_unless($lote->id === $saldo->lote_id && $lote->estado_calidad === 'disponible', 422);
 
         return $this->registrar($ambito, $contexto, $saldo, $solicitud->tipo === 'compra' ? 'entrada' : 'consumo', (int) $solicitud->cantidad, $clave, $motivo, null, (int) $solicitud->id);
     }
 
-    private function registrar(AmbitoOperativo $ambito, ContextoAuditoria $contexto, stdClass $saldo, string $tipo, int $cantidad, string $clave, string $motivo, ?int $referencia = null, ?int $solicitud = null): int
+    private function registrar(AmbitoOperativo $ambito, ContextoAuditoria $contexto, stdClass $saldo, string $tipo, int $cantidad, string $clave, string $motivo, ?int $referencia = null, ?int $solicitud = null, ?int $orden = null): int
     {
         abort_unless(Str::isUuid($clave) && $cantidad > 0 && mb_strlen(trim($motivo)) > 0 && mb_strlen($motivo) <= 500, 422);
         abort_unless($contexto->empresa === $ambito->empresa() && $contexto->usuario === $ambito->usuario(), 403);
@@ -95,12 +96,15 @@ final class Inventario
         }
         $lote = $ambito->tabla('inv_lotes')->where('id', $saldo->lote_id)->firstOrFail();
         if (in_array($tipo, ['reserva', 'consumo', 'consumo-reservado'], true)) {
+            abort_unless($lote->estado_calidad === 'disponible', 422, 'Lote no liberado por Calidad.');
             abort_if($lote->vence_en !== null && $lote->vence_en < now($ambito->miembro->empresa->zona_horaria)->toDateString(), 422, 'El lote está vencido.');
         }
         $requiere = in_array($tipo, ['liberacion', 'consumo-reservado', 'retorno', 'reversion'], true);
         abort_unless($requiere === ($referencia !== null), 422, 'Referencia de movimiento inválida.');
         $original = $referencia === null ? null : $ambito->tabla('inv_movimientos')->where(['id' => $referencia, 'existencia_id' => $saldo->id])->firstOrFail();
         if ($original) {
+            $vinculo = $ambito->tabla('prod_movimientos')->where('movimiento_id', $referencia)->first();
+            abort_if($vinculo && ($orden === null || (int) $vinculo->orden_id !== $orden), 422, 'Revierta el movimiento desde su orden de producción.');
             $usado = (int) $ambito->tabla('inv_movimientos')->where('referencia_id', $referencia)->sum('cantidad');
             $esperados = match ($tipo) {
                 'liberacion', 'consumo-reservado' => ['reserva'],
@@ -134,6 +138,36 @@ final class Inventario
             ['saldo' => (int) $saldo->cantidad, 'reservada' => (int) $saldo->reservada], ['saldo' => $nuevo, 'reservada' => $reservado, 'tipo' => $tipo]);
 
         return $id;
+    }
+
+    /** Contrato interno: la orden autoriza y agrupa las operaciones en una sola transacción. */
+    public function salidaProduccion(AmbitoOperativo $ambito, ContextoAuditoria $contexto, int $almacen, int $articulo, string $codigo, ?string $vence, int $cantidad): array
+    {
+        $ambito->almacen($almacen, 'produccion', 'editar');
+        $codigo = mb_strtoupper(trim($codigo));
+        abort_unless($codigo !== '', 422);
+        abort_if($ambito->tabla('inv_lotes')->where(['articulo_id' => $articulo, 'codigo' => $codigo])->exists(), 409, 'El lote terminado debe ser nuevo.');
+        $lote = DB::table('inv_lotes')->insertGetId(['empresa_id' => $ambito->empresa(), 'articulo_id' => $articulo, 'codigo' => $codigo, 'vence_en' => $vence, 'estado_calidad' => 'retenido', 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('inv_existencias')->insertGetId(['empresa_id' => $ambito->empresa(), 'almacen_id' => $almacen, 'lote_id' => $lote, 'created_at' => now(), 'updated_at' => now()]);
+        $saldo = $ambito->tabla('inv_existencias')->where('id', $id)->firstOrFail();
+        $movimiento = $this->registrar($ambito, $contexto, $saldo, 'entrada', $cantidad, (string) Str::uuid(), 'Producto terminado en retención de Calidad');
+
+        return ['lote_id' => $lote, 'movimiento_id' => $movimiento];
+    }
+
+    public function revertirProduccion(AmbitoOperativo $ambito, ContextoAuditoria $contexto, int $orden, int $movimiento, string $motivo): int
+    {
+        $vinculo = $ambito->tabla('prod_movimientos')->where(['orden_id' => $orden, 'movimiento_id' => $movimiento])->firstOrFail();
+        $original = $ambito->tabla('inv_movimientos')->where('id', $movimiento)->firstOrFail();
+        $saldo = $ambito->tabla('inv_existencias')->where('id', $original->existencia_id)->firstOrFail();
+        $ambito->almacen((int) $saldo->almacen_id, 'produccion', 'aprobar', false);
+        if ($vinculo->tipo === 'salida') {
+            $lote = $ambito->tabla('inv_lotes')->where('id', $saldo->lote_id)->firstOrFail();
+            abort_unless($lote->estado_calidad === 'retenido', 409, 'Solo puede revertirse un lote retenido.');
+            $ambito->tabla('inv_lotes')->where('id', $lote->id)->update(['estado_calidad' => 'revertido', 'updated_at' => now()]);
+        }
+
+        return $this->registrar($ambito, $contexto, $saldo, 'reversion', (int) $original->cantidad, (string) Str::uuid(), $motivo, $movimiento, null, $orden);
     }
 
     public function revertirSolicitud(AmbitoOperativo $ambito, ContextoAuditoria $contexto, stdClass $solicitud, string $clave, string $motivo): int

@@ -9,3 +9,7 @@
 | 4. Gestión transversal | Finanzas, Documentos, Mensajería y Notificaciones. |
 
 Cada etapa incorporará pruebas automatizadas, documentación y su registro de cambios. Confirma el alcance y el orden de cada módulo al iniciar su diseño funcional.
+
+### P06 — Producción y trazabilidad de lotes
+
+Implementación en rama de validación: recetas inmutables, líneas, órdenes por intervalo/turno, consumos, paradas, rendimiento, genealogía y reversión. Los lotes de salida quedan retenidos; P07 deberá implementar una decisión autorizada de Calidad.

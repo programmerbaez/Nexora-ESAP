@@ -109,3 +109,9 @@
 - Personal, asignaciones por cargo, baja con revocación empresarial, turnos y ausencias con decisión segregada.
 - Competencias, formación y alertas de vigencias; contrato mínimo de disponibilidad.
 - Expedientes documentales con control de acceso adicional y auditoría minimizada.
+
+### P06 — Producción y trazabilidad (validación)
+
+- Planificación y ejecución por línea, receta versionada, lotes de entrada/salida y paradas.
+- Cierre atómico, retención de Calidad y reversión integral con auditoría.
+- Genealogía bidireccional, interfaz en español y pruebas de integración.

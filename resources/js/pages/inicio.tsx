@@ -1,26 +1,29 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowUpRight, Blocks } from 'lucide-react';
+import { Entorno } from '@/components/empresa/entorno';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function Inicio() {
-    return (
-        <>
-            <Head title="Inicio" />
-            <main className="mx-auto grid min-h-dvh max-w-4xl content-center px-6 py-16 sm:px-12">
-                <div className="border-l-4 border-primary pl-5 sm:pl-8">
-                    <h1 className="text-5xl font-semibold tracking-tight sm:text-7xl">Nexora ERP</h1>
-                    <p className="mt-4 max-w-xl text-lg text-muted-foreground sm:text-2xl">
-                        Sistema de gestión empresarial para la industria alimentaria colombiana.
-                    </p>
-                </div>
-                <Card className="mt-10 max-w-xl">
-                    <CardContent>
-                        <h2 className="font-semibold">Etapa inicial del proyecto</h2>
-                        <p className="mt-2 text-muted-foreground">
-                            Los módulos empresariales están previstos para próximas etapas.
-                        </p>
+    const { demostracion } = usePage<{ demostracion?: boolean }>().props;
+    return <>
+        <Head title="Inicio" />
+        <Entorno ruta={[{ etiqueta: 'Inicio' }]}>
+            <div className="max-w-3xl">
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Nexora ERP</h1>
+                <p className="mt-2 text-base text-muted-foreground">Sistema de gestión empresarial para la industria alimentaria colombiana.</p>
+                <Card className="mt-6">
+                    <CardContent className="flex items-start gap-3">
+                        <Blocks className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                        <div>
+                            <h2 className="font-semibold">Etapa inicial del proyecto</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">Los módulos empresariales están previstos para próximas etapas.</p>
+                            {demostracion && <Link href="/desarrollo/componentes" className="mt-4 inline-flex min-h-10 items-center gap-2 font-semibold text-primary hover:underline">
+                                Ver sistema de diseño <ArrowUpRight className="size-4" aria-hidden="true" />
+                            </Link>}
+                        </div>
                     </CardContent>
                 </Card>
-            </main>
-        </>
-    );
+            </div>
+        </Entorno>
+    </>;
 }

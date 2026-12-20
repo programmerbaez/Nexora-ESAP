@@ -61,6 +61,19 @@ En el entorno de despliegue establece `APP_ENV=production`, `APP_DEBUG=false`, `
 
 Instala las dependencias PHP con `composer install --no-dev --optimize-autoloader`, compila los recursos con `npm ci` y `npm run build`, y ejecuta `php artisan migrate --force` con la conexión al entorno previsto. Sirve exclusivamente `public/` desde el servidor web.
 
+## Sistema de diseño
+
+Con `APP_ENV=local`, abre [la demostración de componentes](http://127.0.0.1:8000/desarrollo/componentes) desde el enlace **Sistema de diseño**. Allí puedes probar los temas, la navegación, los formularios, los estados, las notificaciones y la tabla interactiva.
+
+Para repetir las comprobaciones de teclado, accesibilidad y tamaños de pantalla, compila con `npm run build`, inicia Nexora localmente y ejecuta:
+
+```sh
+npx playwright-core install chromium
+npm run test:diseno
+```
+
+La prueba usa `http://127.0.0.1:8000` por defecto. Usa `NEXORA_PRUEBAS_URL` para indicar otra URL o `NEXORA_NAVEGADOR` para seleccionar un ejecutable Chromium instalado.
+
 ## Verificaciones esenciales
 
 ```sh

@@ -19,6 +19,14 @@
 - [ ] Ejecutar los scripts en Windows, Linux y macOS Apple Silicon.
 - [ ] Construir y arrancar Docker Compose y comprobar PostgreSQL, Redis, cola y persistencia de los volúmenes. El entorno de esta etapa carece de Docker.
 
+## Etapa 0.2. Sistema de diseño
+
+- [x] Centralizar la paleta institucional, los tokens y los temas claro, oscuro y automático.
+- [x] Incorporar navegación adaptable, barra superior, ruta de navegación y componentes reutilizables de datos, formularios y avisos.
+- [x] Proteger la demostración por entorno y comprobar el acceso con Pest en local, producción, preproducción y pruebas.
+- [x] Verificar Composer, Pest (8 pruebas y 69 aserciones), Pint, TypeScript y Vite.
+- [x] Probar en Brave sobre macOS Intel los anchos de 320, 390, 768, 1024 y 1440 px. La prueba cubre teclado, restablecimiento del foco, temas, filtros, paginación, formularios y confirmaciones. Axe no detectó infracciones en las vistas comprobadas.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

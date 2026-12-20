@@ -1,30 +1,83 @@
 @import "tailwindcss";
+@import "./marca.css";
 
 @theme inline {
+    --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius-control: 0.375rem;
+    --radius-panel: 0.5rem;
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-card: var(--card);
     --color-card-foreground: var(--foreground);
     --color-border: var(--border);
-    --color-primary: var(--primary);
+    --color-input: var(--input);
+    --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
+    --color-primary: var(--marca-acento);
+    --color-primary-hover: var(--marca-hover);
+    --color-primary-foreground: var(--marca-sobre-acento);
+    --color-accent: var(--marca-suave);
+    --color-accent-foreground: var(--marca-sobre-suave);
+    --color-ring: var(--marca-acento);
+    --color-success: var(--success);
+    --color-success-bg: var(--success-bg);
+    --color-warning: var(--warning);
+    --color-warning-bg: var(--warning-bg);
+    --color-destructive: var(--destructive);
+    --color-destructive-bg: var(--destructive-bg);
+    --color-danger-button: var(--danger-button);
+    --color-danger-foreground: var(--danger-foreground);
+    --color-sidebar: var(--marca-navegacion);
+    --color-sidebar-foreground: var(--marca-navegacion-texto);
+    --color-sidebar-active: var(--marca-navegacion-activo);
 }
 
 :root {
-    --background: #f4f7f4;
-    --foreground: #162b23;
+    color-scheme: light;
+    --background: #f5f7fb;
+    --foreground: #17243b;
     --card: #ffffff;
-    --border: #d5e1da;
-    --primary: #1b6a53;
-    --muted-foreground: #465c52;
+    --border: #dce3ed;
+    --input: #8592a7;
+    --muted: #eef2f7;
+    --muted-foreground: #505e73;
+    --success: #176345;
+    --success-bg: #e5f4eb;
+    --warning: #754a04;
+    --warning-bg: #fff1cf;
+    --destructive: #a62635;
+    --destructive-bg: #fcecef;
+    --danger-button: #a62635;
+    --danger-foreground: #ffffff;
+}
+
+:root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --background: #111a2a;
+    --foreground: #eef3fc;
+    --card: #192438;
+    --border: #35435a;
+    --input: #74839c;
+    --muted: #223149;
+    --muted-foreground: #bbc7d9;
+    --success: #90e2bd;
+    --success-bg: #213d37;
+    --warning: #ffd583;
+    --warning-bg: #453821;
+    --destructive: #ffadb6;
+    --destructive-bg: #462a38;
+    --danger-button: #ffadb6;
+    --danger-foreground: #4c1120;
 }
 
 @layer base {
-    * {
-        @apply border-border;
+    * { @apply border-border; }
+    body { @apply bg-background text-foreground font-sans antialiased; }
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        @apply outline-2 outline-offset-2 outline-ring;
     }
-
-    body {
-        @apply bg-background text-foreground;
+    [id] { scroll-margin-top: 5rem; }
+    @media (width < 26rem) {
+        [id] { scroll-margin-top: 7.25rem; }
     }
 }

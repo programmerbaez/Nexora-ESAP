@@ -1,0 +1,21 @@
+:root {
+    --marca-acento: #2454c4;
+    --marca-hover: #1d439e;
+    --marca-sobre-acento: #ffffff;
+    --marca-suave: #eaf0ff;
+    --marca-sobre-suave: #2049aa;
+    --marca-navegacion: #101c33;
+    --marca-navegacion-texto: #c1cde0;
+    --marca-navegacion-activo: #243759;
+}
+
+:root[data-tema="oscuro"] {
+    --marca-acento: #a9c0ff;
+    --marca-hover: #c2d2ff;
+    --marca-sobre-acento: #10234e;
+    --marca-suave: #23375f;
+    --marca-sobre-suave: #bed0ff;
+    --marca-navegacion: #101827;
+    --marca-navegacion-texto: #c1cde0;
+    --marca-navegacion-activo: #273951;
+}

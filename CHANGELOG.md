@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-10 · Sistema de diseño empresarial
+
+- Incorporados tokens semánticos, paleta institucional y temas claro, oscuro y automático.
+- Añadidos navegación adaptable, barra superior, ruta de navegación, tablas, filtros, paginación, formularios, ventanas y notificaciones.
+- Añadida una demostración interactiva exclusiva del entorno local y pruebas de acceso, teclado, accesibilidad y adaptación.
+
 ## 2026-12-10 · Instalación y arranque automatizados
 
 - Añadidos scripts de instalación, inicio, parada y diagnóstico para PowerShell y POSIX.

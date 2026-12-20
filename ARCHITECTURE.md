@@ -31,3 +31,13 @@ Actualmente la base contiene únicamente tablas de infraestructura. La autentica
 Los scripts de entrada de cada plataforma delegan en `scripts/nexora.mjs`. El instalador usa los archivos de bloqueo y delega la validación de configuración y persistencia a Laravel mediante `scripts/entorno.php`. Un supervisor local controla los procesos HTTP y de cola. El comando de parada se autentica contra el supervisor de la instalación y opera sobre sus procesos hijos.
 
 Docker Compose utiliza una imagen de Apache y PHP compartida por la web, las migraciones y la cola. PostgreSQL almacena los datos relacionales y Redis atiende caché y cola. La web y el trabajador comparten el volumen de archivos. La base, Redis y los archivos se mantienen en volúmenes separados.
+
+## Sistema de diseño
+
+`resources/css/app.css` expone tokens semánticos de superficie, texto, borde, foco, estado y radio mediante Tailwind CSS. `resources/css/marca.css` concentra el acento institucional y sus variantes para ambos temas. Los componentes consumen utilidades semánticas como `bg-card`, `text-primary` y `rounded-control`. Para cambiar la marca, ajusta en conjunto los pares de fondo y texto de ambas paletas y vuelve a ejecutar la prueba de contraste.
+
+`resources/js/components/ui/` reúne las primitivas de shadcn/ui, incluidas las ventanas de Radix. `resources/js/components/empresa/` compone la estructura de página, estados, notificaciones, filtros, tablas y paginación. Las tablas reciben columnas y filas. Los filtros y la paginación reciben sus valores y las funciones de cambio, de modo que una página pueda conectarlos a datos locales o al servidor.
+
+`TemaProvider` aplica el tema al documento y guarda la preferencia en el navegador. El modo automático sigue la preferencia del sistema mientras se usa la aplicación. Los paneles y los diálogos administran el foco, aceptan Escape y lo devuelven al control que los abrió. Las confirmaciones destructivas enfocan primero Cancelar.
+
+Laravel sirve la demostración solo con `APP_ENV=local`. Los datos de ejemplo viven en `resources/js/demos/` y se restablecen al recargar.

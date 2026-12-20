@@ -11,6 +11,8 @@ use App\Modules\Mensajeria\Aplicacion\AmbitoComunicaciones;
 use App\Modules\Mensajeria\Aplicacion\AnunciosInternos;
 use App\Modules\Mensajeria\Aplicacion\MensajeriaInterna;
 use App\Modules\Notificaciones\Aplicacion\NotificacionesInternas;
+use App\Modules\TalentoHumano\Aplicacion\AmbitoTalento;
+use App\Modules\TalentoHumano\Aplicacion\Formacion;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +64,8 @@ final class WidgetsDashboard
                 ->map(fn ($etiqueta, $relacion) => ['titulo' => $etiqueta, 'valor' => $alcance->consulta($relacion, $sede)->count()])->values(),
             'modulos' => $empresa->modulos()->orderBy('clave')->pluck('clave')->filter(fn ($clave) => $permisos->permite($clave, 'consultar', $alcance->departamentoId()))->values()->map(fn ($clave) => [
                 'titulo' => config("empresas.modulos.{$clave}", $clave),
-                'href' => in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? route('empresas.administracion.index', $empresa->id, false) : null,
-                'detalle' => in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? 'Catálogos, solicitudes y existencias según permisos.' : 'Módulo operativo en desarrollo.',
+                'href' => $clave === 'talento-humano' ? route('empresas.talento-humano.index', $empresa->id, false) : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? route('empresas.administracion.index', $empresa->id, false) : null),
+                'detalle' => $clave === 'talento-humano' ? 'Personal, turnos y formación según permisos.' : (in_array($clave, ['administracion', 'compras', 'inventarios'], true) ? 'Catálogos, solicitudes y existencias según permisos.' : 'Módulo operativo en desarrollo.'),
             ]),
             'actividad' => $sede === null ? $eventos : [],
             'notificaciones' => $eventos,
@@ -112,6 +114,15 @@ final class WidgetsDashboard
                 $aprobaciones = collect(app(AprobacionesInternas::class)->listar($ambito)['solicitudes'])->filter(fn ($fila) => $fila['puede_decidir'])
                     ->take(5)->map(fn ($fila) => ['titulo' => $fila['titulo'], 'detalle' => 'Paso '.$fila['paso'], 'href' => $base.'?seccion=aprobaciones']);
                 $datos['aprobaciones'] = $aprobaciones->concat($datos['aprobaciones'] ?? [])->values();
+            }
+        }
+
+        $talento = new AmbitoTalento($alcance->membresia);
+        if ($sede === null && $talento->acceso()) {
+            $total = count(app(Formacion::class)->alertas($talento));
+            $datos['indicadores'] = collect($datos['indicadores'])->push(['titulo' => 'Vigencias de formación por revisar', 'valor' => $total])->values();
+            if ($total > 0 && $usaAlertas) {
+                $datos['alertas'] = collect($datos['alertas'] ?? [])->push(['titulo' => 'Formación por revisar', 'detalle' => $total.' vigencias en tu alcance', 'href' => route('empresas.talento-humano.index', $empresa->id, false)])->values();
             }
         }
 

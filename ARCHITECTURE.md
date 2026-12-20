@@ -114,3 +114,7 @@ Los cambios críticos, la auditoría y la salida de eventos se confirman en la m
 ## Administración, compras e inventario
 
 P04 conserva las relaciones organizativas de P01 y los roles de módulo. `AmbitoOperativo` vuelve a comprobar membresía dentro de la transacción y serializa escrituras de la empresa, incluidas las operaciones de auditoría; claves foráneas compuestas impiden referencias cruzadas. Catálogos, solicitudes y kardex tienen responsabilidades separadas. `Inventario` es la frontera de escrituras para los futuros módulos, usa milésimas enteras y registra movimientos compensatorios en lugar de editar saldos históricos. Los documentos de soporte usan la política ACL P02 y no conceden permisos por enlace.
+
+## P05 — Talento Humano
+
+El módulo usa los cargos y membresías P01, y serializa escrituras por empresa. Las asignaciones y bajas conservan historial; una baja con cuenta revoca la membresía. Las jornadas se normalizan a UTC y la disponibilidad se deriva del turno y ausencias aprobadas, no de una bandera independiente. Las formaciones son registros históricos de competencias. `Disponibilidad` expone un contrato mínimo para módulos operativos y no entrega motivos ni documentos. Los expedientes añaden la política TH a la ACL del repositorio documental P02; se impide reubicar/copiar archivos clasificados y enlazarlos a otros dominios. Véase docs/TALENTO-HUMANO.md.

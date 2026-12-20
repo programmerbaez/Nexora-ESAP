@@ -30,6 +30,7 @@ final class MinimizarDatosAuditoria
                 'estado-aprobacion' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'vencida'], true),
                 'decision-aprobacion' => in_array($valor, ['aprobar', 'rechazar'], true),
                 'cantidad' => is_int($valor) && $valor >= 0,
+                'estado-ausencia' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'cancelada'], true),
                 'estado-compra' => in_array($valor, ['pendiente', 'aprobada', 'rechazada', 'recibida', 'entregada', 'revertida'], true),
                 'tipo-movimiento' => in_array($valor, ['entrada', 'consumo', 'reserva', 'liberacion', 'consumo-reservado', 'retorno', 'reversion'], true),
                 'estado' => in_array($valor, ['pendiente', 'lista', 'rechazada', 'fallida'], true),

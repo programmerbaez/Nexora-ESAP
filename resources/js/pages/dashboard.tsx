@@ -26,6 +26,7 @@ type Props = {
     puedeIncorporar: boolean;
     cargo: string | null;
     departamento: string | null;
+    talento: string | null;
     administracion: string | null;
     organizacion: string | null;
     auditoria: string | null;
@@ -39,13 +40,14 @@ function CargaWidgets() {
     return <div role="status"><Estado tipo="carga" titulo="Cargando datos del espacio de trabajo" /></div>;
 }
 
-export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, rol, puedeIncorporar, cargo, departamento, administracion, organizacion, auditoria, documentos, widgets, preferencias, contenido }: Props) {
+export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, rol, puedeIncorporar, cargo, departamento, talento, administracion, organizacion, auditoria, documentos, widgets, preferencias, contenido }: Props) {
     const claves = Object.keys(widgets);
     const orden = [...new Set([...(preferencias?.orden ?? []), ...claves])].filter(clave => claves.includes(clave));
     const ocultos = (preferencias?.ocultos ?? []).filter(clave => claves.includes(clave));
     const visibles = orden.filter(clave => !ocultos.includes(clave));
 
     const destinos = [{ href: '/dashboard', etiqueta: 'Dashboard', icono: Gauge }];
+    if (talento) destinos.push({ href: talento, etiqueta: 'Talento Humano', icono: ClipboardCheck });
     if (administracion) destinos.push({ href: administracion, etiqueta: 'Administración e inventario', icono: LayoutGrid });
     if (organizacion) destinos.push({ href: organizacion, etiqueta: 'Organización activa', icono: Building2 });
 
@@ -74,6 +76,7 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
                     <h2 id="accesos-rapidos" className="text-sm font-bold">Accesos rápidos</h2>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-primary">
                         {empresaActiva && <Link href={'/empresas/' + empresaActiva.id + '/comunicaciones'} className="inline-flex min-h-10 items-center gap-1 hover:underline">Comunicaciones <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
+                        {talento && <Link href={talento} className="inline-flex min-h-10 items-center gap-1 hover:underline">Talento Humano <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {administracion && <Link href={administracion} className="inline-flex min-h-10 items-center gap-1 hover:underline">Administración e inventario <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {documentos && <Link href={documentos} className="inline-flex min-h-10 items-center gap-1 hover:underline">Documentos <ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
                         {organizacion && <Link href={organizacion} className="inline-flex min-h-10 items-center gap-1 hover:underline">

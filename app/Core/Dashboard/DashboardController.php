@@ -9,6 +9,7 @@ use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use App\Core\Empresas\Modelos\Empresa;
 use App\Modules\Administracion\Aplicacion\AmbitoOperativo;
+use App\Modules\TalentoHumano\Aplicacion\AmbitoTalento;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -40,6 +41,7 @@ final class DashboardController
             'departamento' => $membresia?->cargo?->departamento?->nombre,
             'documentos' => $empresa ? route('empresas.documentos.explorar', $empresa->id, false) : null,
             'auditoria' => $empresa && $request->user()->can('auditar', $empresa) ? route('empresas.auditoria.index', $empresa->id, false) : null,
+            'talento' => $membresia && (new AmbitoTalento($membresia))->acceso() ? route('empresas.talento-humano.index', $empresa->id, false) : null,
             'administracion' => $membresia && (new AmbitoOperativo($membresia))->acceso() ? route('empresas.administracion.index', $empresa->id, false) : null,
             'organizacion' => $empresa ? route('empresas.organizacion', $empresa->id, false) : null,
             'widgets' => $permitidos,

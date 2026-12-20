@@ -103,3 +103,9 @@
 - Catálogos operativos, solicitudes de compra/insumo con aprobación segregada, recepción y reversión.
 - Lotes, existencias, reservas, consumos y retornos idempotentes; kardex con actor y motivo.
 - Control RBAC y ámbito por empresa/departamento, documentos de soporte y acceso desde Dashboard.
+
+## P05 — Talento Humano
+
+- Personal, asignaciones por cargo, baja con revocación empresarial, turnos y ausencias con decisión segregada.
+- Competencias, formación y alertas de vigencias; contrato mínimo de disponibilidad.
+- Expedientes documentales con control de acceso adicional y auditoría minimizada.

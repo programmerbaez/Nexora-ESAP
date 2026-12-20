@@ -12,6 +12,7 @@ use App\Modules\Documentos\Presentacion\DropboxWebhookController;
 use App\Modules\Documentos\Presentacion\ObjetosWebhookController;
 use App\Modules\Documentos\Presentacion\RepositorioController;
 use App\Modules\Mensajeria\Presentacion\ComunicacionesController;
+use App\Modules\TalentoHumano\Presentacion\TalentoController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -52,6 +53,23 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('talento-humano')->name('talento-humano.')->middleware('throttle:120,1')->group(function () {
+            Route::get('/', [TalentoController::class, 'index'])->name('index');
+            Route::get('/datos', [TalentoController::class, 'datos'])->name('datos');
+            Route::get('/disponibilidad', [TalentoController::class, 'disponibilidad'])->name('disponibilidad');
+            Route::post('/colaboradores', [TalentoController::class, 'guardar'])->name('crear');
+            Route::put('/colaboradores/{id}', [TalentoController::class, 'guardar'])->whereNumber('id')->name('editar');
+            Route::patch('/colaboradores/{id}/baja', [TalentoController::class, 'baja'])->whereNumber('id')->name('baja');
+            Route::post('/colaboradores/{id}/expedientes', [TalentoController::class, 'expediente'])->whereNumber('id')->name('expediente');
+            Route::post('/turnos', [TalentoController::class, 'turno'])->name('turno');
+            Route::patch('/turnos/{id}/cancelar', [TalentoController::class, 'cancelarTurno'])->whereNumber('id')->name('turno.cancelar');
+            Route::post('/ausencias', [TalentoController::class, 'ausencia'])->name('ausencia');
+            Route::post('/ausencias/{id}/decision', [TalentoController::class, 'decidir'])->whereNumber('id')->name('ausencia.decidir');
+            Route::post('/competencias', [TalentoController::class, 'competencia'])->name('competencia');
+            Route::put('/competencias/{id}', [TalentoController::class, 'competencia'])->whereNumber('id')->name('competencia.editar');
+            Route::post('/formaciones', [TalentoController::class, 'formar'])->name('formacion');
+            Route::patch('/formaciones/{id}/revocar', [TalentoController::class, 'revocarFormacion'])->whereNumber('id')->name('formacion.revocar');
+        });
         Route::prefix('administracion')->name('administracion.')->middleware('throttle:120,1')->group(function () {
             Route::get('/', [AdministracionController::class, 'index'])->name('index');
             Route::get('/datos', [AdministracionController::class, 'datos'])->name('datos');

@@ -206,3 +206,7 @@ Desde Dashboard → Comunicaciones se accede a mensajes directos, canales, comun
 ## P04: Administración e inventario
 
 Desde Dashboard → Administración e inventario se gestionan proveedores, unidades, artículos, almacenes, solicitudes y kardex. Se mantienen los catálogos organizativos existentes. Los módulos Administración, Compras e Inventarios se habilitan en la empresa y los permisos se asignan por membresía. Véase [guía operativa](docs/ADMINISTRACION.md).
+
+## P05: Talento Humano
+
+Accede a Talento Humano desde el dashboard de una empresa con el módulo habilitado. Consulta [operación y privacidad](docs/TALENTO-HUMANO.md) para alta, turnos, ausencias, formación y referencias documentales.

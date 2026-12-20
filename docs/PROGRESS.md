@@ -145,4 +145,13 @@ Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).
 - [x] Solicitudes, aprobación segregada, recepción, entrega y reversión.
 - [x] Existencias por lote, reservas, consumo, retorno y kardex auditado.
 - [x] Pruebas automatizadas de aislamiento, cantidad, reintento y transición.
-- [ ] CI, prueba de navegador y aceptación operativa.
+- [x] CI P04 4/4, SHA aab0408d692aa98c310dae4821e4539bc551b5e5; integrada en main.
+- [ ] Prueba de navegador y aceptación operativa.
+
+## P05 — Talento Humano
+
+- [x] Colaboradores, cargos existentes, historial de asignaciones y baja.
+- [x] Turnos, ausencias, decisión segregada y disponibilidad.
+- [x] Formación, competencias y alertas de vencimiento.
+- [x] Expedientes y control de privacidad por empresa/rol/ámbito.
+- [ ] CI, prueba funcional en navegador y aceptación operativa.

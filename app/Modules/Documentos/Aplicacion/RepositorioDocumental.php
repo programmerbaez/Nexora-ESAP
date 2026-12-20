@@ -288,6 +288,7 @@ final class RepositorioDocumental
             $nodo = $vigente->exigir($id, true);
             HistorialDocumental::comprobar($nodo, $version);
             $carpeta = $vigente->carpeta($destino, true);
+            abort_if($vigente->expediente($id) !== null, 422, 'Un expediente laboral no se puede trasladar ni copiar.');
             // Un traslado o una copia puede cambiar quién hereda acceso.
             abort_unless($vigente->administrador(), 403, 'Solo un administrador puede mover o copiar contenido entre carpetas.');
             if ($carpeta && collect($vigente->ascendencia($carpeta))->contains('id', $id)) {
@@ -465,6 +466,7 @@ final class RepositorioDocumental
         $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $modulo, $recurso) {
             $nodo = $vigente->exigir($id);
             abort_unless($nodo->blob_id !== null, 422, 'Vincula un archivo, no una carpeta.');
+            abort_if($vigente->expediente($id) !== null && $modulo !== 'talento-humano', 422, 'Un expediente laboral no puede vincularse a otro módulo.');
             $nuevo = DB::table('documentos_vinculos')->insertOrIgnore([
                 'empresa_id' => $vigente->empresa(), 'nodo_id' => $id, 'modulo' => $modulo, 'recurso_id' => $recurso,
             ]);

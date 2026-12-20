@@ -3,6 +3,7 @@
 namespace App\Modules\Documentos\Aplicacion;
 
 use App\Core\Empresas\Modelos\Membresia;
+use App\Modules\TalentoHumano\Aplicacion\AmbitoTalento;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -80,6 +81,10 @@ final class AccesoDocumental
 
     public function nivel(stdClass $nodo, bool $papelera = false): ?string
     {
+        $expediente = $this->expediente($nodo->id);
+        if ($expediente !== null && ! (new AmbitoTalento($this->membresia))->puedeExpediente($expediente)) {
+            return null;
+        }
         $nivel = $this->administrador() ? 'edicion' : null;
         foreach ($this->ascendencia($nodo) as $parte) {
             if ($parte->eliminado_en !== null && (! $papelera || $nodo->id !== $parte->id)) {
@@ -91,6 +96,13 @@ final class AccesoDocumental
         }
 
         return in_array($nivel, ['lectura', 'edicion'], true) ? $nivel : null;
+    }
+
+    public function expediente(string $id): ?int
+    {
+        $colaborador = DB::table('th_expedientes')->where(['empresa_id' => $this->empresa(), 'documento_id' => $id])->value('colaborador_id');
+
+        return $colaborador === null ? null : (int) $colaborador;
     }
 
     public function exigir(string $id, bool $editar = false, bool $papelera = false): stdClass

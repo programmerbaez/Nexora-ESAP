@@ -21,6 +21,10 @@ return [
         'catalogo-operativo' => ['activo' => 'booleano'],
         'solicitud-compra' => ['estado' => 'estado-compra'],
         'movimiento-inventario' => ['saldo' => 'cantidad', 'reservada' => 'cantidad', 'tipo' => 'tipo-movimiento'],
+        'colaborador' => ['cargo_id' => 'id', 'activo' => 'booleano'],
+        'competencia-laboral' => ['activo' => 'booleano'],
+        'formacion-laboral' => ['activo' => 'booleano'],
+        'ausencia-laboral' => ['estado' => 'estado-ausencia'],
         'retencion' => ['dias' => 'id'],
     ],
     'motivos' => [

@@ -229,6 +229,9 @@ final class EmpresaController
                 throw ValidationException::withMessages(['cargo_id' => 'Selecciona un cargo de esta empresa.']);
             }
             $membresia = $empresa->membresias()->where('user_id', $usuario->id)->first();
+            $laboral = DB::table('th_colaboradores')->where(['empresa_id' => $empresa->id, 'user_id' => $usuario->id])->first();
+            abort_if($laboral && $laboral->baja_en !== null, 422, 'La cuenta está vinculada a un colaborador retirado.');
+            abort_if($laboral && array_key_exists('cargo_id', $datos) && (int) $datos['cargo_id'] !== (int) $laboral->cargo_id, 422, 'Reasigna el cargo desde Talento Humano.');
             if ($membresia && $datos['rol'] !== 'administrador') {
                 $this->conservarAdministrador($empresa, $membresia);
             }

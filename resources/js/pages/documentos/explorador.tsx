@@ -6,18 +6,21 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Confirmacion, Ventana } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Historial } from './historial';
 
 const vistas = { explorar: 'Explorar', favoritos: 'Favoritos', recientes: 'Recientes', compartidos: 'Compartidos', papelera: 'Papelera', buscar: 'Búsqueda' };
 const niveles = { lectura: 'Lectura', edicion: 'Edición', ninguno: 'Sin acceso' };
 type Vista = keyof typeof vistas;
 type Carpeta = { id: string; nombre: string };
 type Nodo = Carpeta & {
+    version: number; estadoDocumental: string | null;
     carpeta: boolean; descripcion: string | null; etiquetas: string[]; editables: boolean; favorito: boolean;
     bytes: number | null; estado: 'limpio' | 'cuarentena' | 'rechazado' | null; previa: boolean; previaImagen: boolean;
 };
 type Permiso = { user_id: number; nivel: keyof typeof niveles };
 type Integrante = { id: number; name: string };
 type Props = {
+    avisos: (Carpeta & { mensaje: string; editable: boolean })[];
     empresa: { id: number; nombre: string }; vista: Vista; consulta: string; pagina: number; siguiente: boolean;
     carpeta: string | null; ruta: Carpeta[]; filas: Nodo[]; puedeCrear: boolean; administrador: boolean;
     permisos: Record<string, Permiso[]>; integrantes: Integrante[]; cuota: number; ocupado: number; maximoKb: number; maximoLote: number; archivosPorLote: number;
@@ -152,7 +155,7 @@ function Cargas({ base, padre, maximoKb, maximoLote, archivosPorLote }: { base: 
 }
 
 function Metadatos({ url, nodo, terminar }: { url: string; nodo: Nodo; terminar: () => void }) {
-    const formulario = useForm({ nombre: nodo.nombre, descripcion: nodo.descripcion ?? '', etiquetas: nodo.etiquetas.join(', ') });
+    const formulario = useForm({ version: nodo.version, nombre: nodo.nombre, descripcion: nodo.descripcion ?? '', etiquetas: nodo.etiquetas.join(', ') });
     return <form className="grid gap-4" onSubmit={e => {
         e.preventDefault();
         formulario.transform(datos => ({ ...datos, etiquetas: datos.etiquetas.split(',').map(x => x.trim()).filter(Boolean) }));
@@ -162,6 +165,7 @@ function Metadatos({ url, nodo, terminar }: { url: string; nodo: Nodo; terminar:
         <Field etiqueta="Descripción" error={formulario.errors.descripcion}>{a => <Textarea {...a} maxLength={1000} value={formulario.data.descripcion} onChange={e => formulario.setData('descripcion', e.target.value)} />}</Field>
         <Field etiqueta="Etiquetas" ayuda="Separa hasta 12 etiquetas con comas." error={Object.entries(formulario.errors).find(([clave]) => clave.startsWith('etiquetas'))?.[1]}>{a =>
             <Input {...a} value={formulario.data.etiquetas} onChange={e => formulario.setData('etiquetas', e.target.value)} />}</Field>
+        {formulario.errors.version && <p role="alert" className="text-destructive">{formulario.errors.version}</p>}
         <Button type="submit" disabled={formulario.processing}>Guardar cambios</Button>
     </form>;
 }
@@ -174,7 +178,7 @@ function Traslado({ base, url, nodo, copiar, terminar }: { base: string; url: st
     const [error, fallar] = useState(false);
     const punto = nodo.carpeta ? -1 : nodo.nombre.lastIndexOf('.');
     const nombre = copiar ? (punto <= 0 ? nodo.nombre + ' copia' : nodo.nombre.slice(0, punto) + ' copia' + nodo.nombre.slice(punto)) : nodo.nombre;
-    const formulario = useForm({ nombre, copiar, destino: null as string | null });
+    const formulario = useForm({ version: nodo.version, nombre, copiar, destino: null as string | null });
     useEffect(() => {
         const solicitud = new AbortController();
         fetch(base + '/destinos' + (ubicacion ? '?padre=' + ubicacion.id : ''), { signal: solicitud.signal, headers: { Accept: 'application/json' } })
@@ -198,6 +202,7 @@ function Traslado({ base, url, nodo, copiar, terminar }: { base: string; url: st
             <Button variante="discreto" className="max-w-full whitespace-normal" onClick={() => navegar(x, [...ruta, x])}><Folder aria-hidden="true" />{x.nombre}</Button>
         </li>)}</ul>}
         {formulario.errors.destino && <p role="alert" className="text-destructive">{formulario.errors.destino}</p>}
+        {formulario.errors.version && <p role="alert" className="text-destructive">{formulario.errors.version}</p>}
         <Button type="submit" disabled={carga || error || formulario.processing}>{copiar ? 'Copiar aquí' : 'Mover aquí'}</Button>
     </form>;
 }
@@ -251,6 +256,7 @@ function Acciones({ base, nodo, administrador, permisos, integrantes, papelera }
                 accion="Eliminar definitivamente" disparador={<Button variante="discreto">Eliminar definitivamente</Button>}
                 alConfirmar={() => router.delete(url + '/purga', { preserveScroll: true })} />}
         </> : <>
+            {!nodo.carpeta && <Historial url={url} nombre={nodo.nombre} editable={nodo.editables} />}
             {nodo.editables && <Ventana titulo={nodo.nombre} descripcion="Gestiona el documento y su ubicación." posicion="derecha" abierto={abierto}
                 alCambiar={nuevo => { abrir(nuevo); if (!nuevo) cambiar(null); }} disparador={<Button variante="discreto">Gestionar</Button>}>
                 <div className="grid gap-3">
@@ -291,7 +297,7 @@ function Cuota({ base, cuota, ocupado, administrador }: { base: string; cuota: n
     </CardContent></Card>;
 }
 
-export default function Explorador({ empresa, vista, consulta, pagina, siguiente, carpeta, ruta, filas, puedeCrear, administrador, permisos, integrantes, cuota, ocupado, maximoKb, maximoLote, archivosPorLote }: Props) {
+export default function Explorador({ empresa, vista, consulta, pagina, siguiente, carpeta, ruta, filas, avisos = [], puedeCrear, administrador, permisos, integrantes, cuota, ocupado, maximoKb, maximoLote, archivosPorLote }: Props) {
     const base = '/empresas/' + empresa.id + '/documentos';
     const [buscar, cambiarBusqueda] = useState(consulta);
     const { errors, estadoCuenta } = usePage<{ errors: Record<string, string>; estadoCuenta?: string }>().props;
@@ -318,6 +324,13 @@ export default function Explorador({ empresa, vista, consulta, pagina, siguiente
                     {(Object.keys(vistas) as Vista[]).filter(x => x !== 'buscar' || vista === 'buscar').map(x => <Link key={x} href={x === 'explorar' ? base : navegar(x)}
                         aria-current={x === vista ? 'page' : undefined} className={enlace + (x === vista ? ' border-b-2 border-primary text-primary' : '')}>{vistas[x]}</Link>)}
                 </nav>
+                {vista !== 'papelera' && avisos.length > 0 && <section aria-label="Avisos documentales" className="rounded-panel border bg-card px-4">
+                    <h2 className="pt-3 font-semibold">Avisos documentales</h2>
+                    <ul className="divide-y">{avisos.map(aviso => <li key={aviso.id + aviso.mensaje} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                        <p className="min-w-0 flex-auto wrap-anywhere"><strong>{aviso.nombre}</strong> · {aviso.mensaje}</p>
+                        <Historial url={base + '/' + aviso.id} nombre={aviso.nombre} editable={aviso.editable} />
+                    </li>)}</ul>
+                </section>}
                 <form className="flex flex-wrap items-end gap-2" onSubmit={buscarDocumentos}>
                     <div className="min-w-0 flex-1"><Field etiqueta="Buscar por nombre, descripción o etiqueta">{a => <Input {...a} type="search" required maxLength={100} value={buscar} onChange={e => cambiarBusqueda(e.target.value)} />}</Field></div>
                     <Button type="submit" variante="secundario"><Search aria-hidden="true" />Buscar</Button>
@@ -331,13 +344,14 @@ export default function Explorador({ empresa, vista, consulta, pagina, siguiente
                         ? 'Los accesos que te asignen aparecerán en Compartidos.' : 'No hay elementos en esta vista.'}</p>}
                     <ul className="divide-y">{filas.map(nodo => {
                         const Icono = nodo.carpeta ? Folder : FileText;
-                        return <li className="grid min-w-0 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center" key={nodo.id}>
+                        return <li className="grid min-w-0 gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" key={nodo.id}>
                             <div className="flex min-w-0 gap-3">
                                 <Icono className="mt-1 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <div className="min-w-0 wrap-anywhere">
                                     {nodo.carpeta && vista !== 'papelera' ? <Link href={carpetaUrl(nodo.id)} className="font-semibold hover:underline">{nodo.nombre}</Link>
                                         : <p className="font-semibold">{nodo.nombre}</p>}
                                     <p className="text-sm text-muted-foreground">{[nodo.bytes !== null ? tamano(nodo.bytes) : 'Carpeta',
+                                        nodo.version ? 'Versión ' + nodo.version : null, nodo.estadoDocumental,
                                         nodo.estado === 'cuarentena' ? 'En cuarentena' : nodo.estado === 'rechazado' ? 'Archivo rechazado' : null, nodo.descripcion].filter(Boolean).join(' · ')}</p>
                                     {nodo.etiquetas.length > 0 && <ul aria-label="Etiquetas" className="mt-1 flex flex-wrap gap-1">{nodo.etiquetas.map(x => <li key={x} className="rounded-control bg-muted px-2 py-0.5 text-xs">{x}</li>)}</ul>}
                                 </div>

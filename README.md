@@ -129,7 +129,20 @@ php artisan nexora:documentos-seguridad ID_EMPRESA UUID_CONTENIDO --veredicto=re
 
 En **Documentos → Administrar almacenamiento**, un administrador empresarial puede validar y conectar un proveedor, solicitar una migración o revisar cambios externos. La configuración de conexiones y las acciones administrativas requieren confirmar la contraseña. Los integrantes siguen accediendo a través de su cuenta del ERP y de los permisos documentales. Consulta la [guía de proveedores documentales](docs/ALMACENAMIENTO_DOCUMENTAL.md) para configurar credenciales, notificaciones y procesos de fondo.
 
-`npm run test:documentos` recorre el explorador en una empresa ficticia descartable con las variables de navegador y cuenta de la prueba del dashboard.
+### Versiones y control documental
+
+Aplica `php artisan migrate` antes de servir la aplicación actualizada. Cada archivo existente recibe una versión 1 con su creador original, su última fecha registrada y su ruta al migrar. No se reconstruyen ediciones anteriores. Respalda la base y los contenidos antes de revertir la migración: la reversión elimina el historial y los datos de control.
+
+En **Documentos → Historial** puedes consultar autores, fechas, cambios, nombres, rutas y huellas SHA-256. **Comparar versiones** muestra diferencias de metadatos y, para texto plano o CSV en UTF-8 de hasta 256 KiB por versión, el tramo de líneas que cambió. Para otros formatos se comparan las huellas.
+
+- **Subir revisión** conserva el UUID y el nombre del documento. El contenido debe ser compatible con la extensión actual. Si alguien guardó antes, vuelve a abrir el historial y compara los cambios antes de repetir la operación.
+- **Restaurar contenido** verifica el SHA-256 y crea una versión nueva sin revertir el nombre, la ubicación, los permisos, los vínculos ni el control vigente. No admite contenido rechazado o en cuarentena.
+- **Editar control** permite definir código, vigencia, responsable, aprobadores, referencias de texto y calendario. Los estados se configuran en `config/documentos.php`, clave `estados`; el primero es el inicial. Los aprobadores son asignaciones, no permisos de acceso ni firmas electrónicas.
+- Con un periodo en días, **Registrar revisión** fija el siguiente control a partir del día de registro. Si al configurar el periodo dejas vacía la próxima fecha, se calcula del mismo modo.
+
+El explorador y la bandeja de notificaciones del dashboard muestran avisos internos al consultar la página: actualizaciones de los últimos siete días, documentos en revisión, revisiones y vencimientos próximos (siete días) o atrasados. Solo se muestran archivos accesibles. No se envían correos. El historial ocupa cuota por contenido único; la papelera lo conserva y la purga es definitiva.
+
+`npm run test:documentos` recorre el explorador, la comparación y la recuperación de versiones en una empresa ficticia descartable con las variables de navegador y cuenta de la prueba del dashboard.
 
 ## Auditoría empresarial
 

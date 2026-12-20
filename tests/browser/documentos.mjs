@@ -70,7 +70,30 @@ try {
     await pagina.reload();
     await fila.waitFor();
     assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    console.log('Documentos verificados con carga múltiple, arrastre, vista previa, descarga, copia, favoritos, restauración, búsqueda, axe y vista móvil.');
+    const historial = () => rol('button', 'Historial de guia.txt').last().click();
+    const panel = pagina.getByRole('dialog');
+    await historial();
+    await rol('button', 'Subir revisión').click();
+    await panel.locator('input[type=file]').setInputFiles({
+        name: 'guia.txt', mimeType: 'text/plain', buffer: Buffer.from('Texto de la segunda versión.'),
+    });
+    await panel.getByLabel('Motivo del cambio').fill('Revisión de prueba');
+    await rol('button', 'Guardar nueva versión').click();
+    await panel.waitFor({ state: 'hidden' });
+    await historial();
+    await rol('button', 'Comparar versiones').click();
+    await panel.getByText('Texto distinto desde', { exact: false }).waitFor();
+    await pagina.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    await historial();
+    await rol('button', 'Restaurar contenido de la versión 1').click();
+    await panel.getByLabel('Motivo del cambio').fill('Recuperar original');
+    await rol('button', 'Confirmar restauración').click();
+    await panel.waitFor({ state: 'hidden' });
+    await historial();
+    await rol('heading', 'Versión actual: 3').waitFor();
+    assert.equal(await (await pagina.request.get(new URL(enlace, base).href)).text(), contenido);
+    console.log('Documentos verificados con carga, arrastre, vista previa, descarga, copia, favoritos, papelera, búsqueda, axe, vista móvil, comparación y recuperación de versiones.');
 } finally {
     await navegador.close();
 }

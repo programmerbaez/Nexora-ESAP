@@ -69,14 +69,14 @@ it('importa jerarquías, entrega contenido privado y conserva la identidad al mo
     $this->get('/dashboard')->assertInertia(fn (AssertableInertia $pagina) => $pagina->loadDeferredProps(
         fn (AssertableInertia $diferido) => $diferido->where('contenido.documentos.0.titulo', 'guia.txt'),
     ));
-    $this->patch($url, ['nombre' => 'guia.txt', 'etiquetas' => ['Control'], 'descripcion' => 'Registro de prueba'])
+    $this->patch($url, ['version' => 1, 'nombre' => 'guia.txt', 'etiquetas' => ['Control'], 'descripcion' => 'Registro de prueba'])
         ->assertSessionHasNoErrors();
     $this->patch($url.'/favorito', ['favorito' => true])->assertRedirect();
     foreach (['favoritos', 'recientes', 'buscar&q=Control'] as $vista) {
         $this->get($this->base.'?vista='.$vista)->assertOk()->assertInertia(fn (AssertableInertia $pagina) => $pagina
             ->component('documentos/explorador')->where('filas.0.id', $nodo->id));
     }
-    $this->post($url.'/traslado', ['destino' => $destino->id, 'nombre' => 'procedimiento.txt', 'copiar' => false])->assertSessionHasNoErrors();
+    $this->post($url.'/traslado', ['version' => 2, 'destino' => $destino->id, 'nombre' => 'procedimiento.txt', 'copiar' => false])->assertSessionHasNoErrors();
     expect(nodoDocumental($this->empresa, 'procedimiento.txt')->id)->toBe($nodo->id);
     $this->delete($url)->assertRedirect();
     $this->get($url.'/descargar')->assertNotFound();
@@ -132,7 +132,7 @@ it('rechaza travesía y tipos inválidos, conserva la cuota y reutiliza contenid
         ->assertSessionHasNoErrors();
     $nodo = nodoDocumental($this->empresa, 'guia.txt');
     $url = $this->base.'/'.$nodo->id;
-    $this->post($url.'/traslado', ['nombre' => 'copia.txt', 'copiar' => true])->assertSessionHasNoErrors();
+    $this->post($url.'/traslado', ['version' => 1, 'nombre' => 'copia.txt', 'copiar' => true])->assertSessionHasNoErrors();
     expect(nodoDocumental($this->empresa, 'copia.txt')->blob_id)->toBe($nodo->blob_id);
     $contexto = new ContextoAuditoria($this->empresa->id, $this->administrador->id, null, null, (string) Str::uuid(), 'consola');
     $acceso = new AccesoDocumental($this->empresa->membresias()->sole());

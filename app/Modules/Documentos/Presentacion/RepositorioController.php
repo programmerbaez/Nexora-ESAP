@@ -4,9 +4,11 @@ namespace App\Modules\Documentos\Presentacion;
 
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Modules\Documentos\Aplicacion\AccesoDocumental;
+use App\Modules\Documentos\Aplicacion\HistorialDocumental;
 use App\Modules\Documentos\Aplicacion\RepositorioDocumental;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -62,6 +64,7 @@ final class RepositorioController
 
             return [
                 'id' => $nodo->id, 'nombre' => $nodo->nombre, 'carpeta' => $nodo->blob_id === null,
+                'version' => $nodo->version, 'estadoDocumental' => json_decode($nodo->control ?? '{}')->estado ?? null,
                 'descripcion' => $nodo->descripcion, 'etiquetas' => json_decode($nodo->etiquetas ?? '[]', true),
                 'editables' => $nivel === 'edicion', 'favorito' => in_array($nodo->id, $favoritos, true),
                 'bytes' => $blob ? (int) $blob->bytes : null, 'estado' => $blob?->estado, 'modificado' => $nodo->updated_at,
@@ -80,6 +83,7 @@ final class RepositorioController
             'empresa' => $empresa->only('id', 'nombre'),
             'vista' => $vista, 'consulta' => $filtros['q'] ?? '', 'pagina' => $pagina, 'siguiente' => $siguiente,
             'carpeta' => $carpeta?->id, 'ruta' => $ruta, 'filas' => $propiedades,
+            'avisos' => HistorialDocumental::avisos($acceso),
             'puedeCrear' => $vista === 'explorar' && ($carpeta ? $acceso->nivel($carpeta) === 'edicion' : $acceso->administrador()),
             'administrador' => $acceso->administrador(),
             'permisos' => (object) $relaciones,
@@ -123,10 +127,49 @@ final class RepositorioController
         return back()->with('status', 'Carga guardada.');
     }
 
+    public function historial(Request $request, int $empresa, string $nodo)
+    {
+        return response()->json(HistorialDocumental::listar($this->acceso($request), $nodo))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function texto(Request $request, int $empresa, string $nodo, int $numero)
+    {
+        $texto = $this->repositorio->texto($this->acceso($request), $this->contexto($request), $nodo, $numero);
+
+        return response()->json(compact('texto'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function versionar(Request $request, int $empresa, string $nodo)
+    {
+        $datos = $request->validate([
+            'version' => ['required', 'integer', 'min:1'],
+            'cambio' => ['required', 'string', 'max:1000'],
+            'archivo' => ['required_without_all:control,restaurar,revisado', 'file', 'max:'.$this->limiteCarga()],
+            'revisado' => ['sometimes', 'accepted', 'prohibits:archivo,control,restaurar'],
+            'restaurar' => ['integer', 'min:1', 'prohibits:archivo,control'],
+            'control' => ['array:estado,codigo,desde,hasta,responsable,aprobadores,revision,periodo,referencias'],
+            'control.estado' => ['required_with:control', 'string', Rule::in(config('documentos.estados'))],
+            'control.codigo' => ['nullable', 'string', 'max:100'],
+            'control.desde' => ['nullable', 'date_format:Y-m-d'],
+            'control.hasta' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('control.desde'), 'after_or_equal:control.desde')],
+            'control.responsable' => ['nullable', 'integer', 'min:1'],
+            'control.aprobadores' => ['array', 'list', 'max:100'],
+            'control.aprobadores.*' => ['integer', 'distinct', 'min:1'],
+            'control.revision' => ['nullable', 'date_format:Y-m-d'],
+            'control.periodo' => ['nullable', 'integer', 'between:1,36500'],
+            'control.referencias' => ['array', 'list', 'max:100'],
+            'control.referencias.*' => ['required', 'string', 'distinct', 'max:255'],
+        ]);
+        $this->repositorio->versionar($this->acceso($request), $this->contexto($request), $nodo, $datos);
+
+        return back()->with('status', 'Versión registrada.');
+    }
+
     public function actualizar(Request $request, int $empresa, string $nodo)
     {
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:180'], 'descripcion' => ['nullable', 'string', 'max:1000'],
+            'version' => ['integer', 'min:0'],
             'etiquetas' => ['nullable', 'array', 'list', 'max:12'],
             'etiquetas.*' => ['required', 'string', 'distinct:ignore_case', 'max:40'],
         ]);
@@ -139,9 +182,10 @@ final class RepositorioController
     {
         $datos = $request->validate([
             'destino' => ['nullable', 'uuid'], 'nombre' => ['required', 'string', 'max:180'], 'copiar' => ['required', 'boolean'],
+            'version' => ['integer', 'min:0'],
         ]);
         $copiar = (bool) $datos['copiar'];
-        $this->repositorio->moverOCopiar($this->acceso($request), $this->contexto($request), $nodo, $datos['destino'] ?? null, $datos['nombre'], $copiar);
+        $this->repositorio->moverOCopiar($this->acceso($request), $this->contexto($request), $nodo, $datos['destino'] ?? null, $datos['nombre'], $copiar, $datos['version'] ?? null);
 
         return back()->with('status', $copiar ? 'Copia creada.' : 'Elemento movido.');
     }

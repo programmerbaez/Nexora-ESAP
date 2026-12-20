@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-11 · Versiones y control documental
+
+- Incorporados historial por archivo, estados configurables, responsables, aprobadores, vigencia y revisiones periódicas.
+- Añadidas comparación de metadatos y texto, recuperación con verificación SHA-256 y protección frente a ediciones obsoletas.
+- Registrados los cambios de nombre y ruta, incluidos los de carpetas superiores, y añadidos avisos al explorador y al dashboard.
+
 ## 2026-12-11 · Proveedores de almacenamiento documental
 
 - Añadidas conexiones por empresa para Dropbox corporativo mediante OAuth, Amazon S3 y MinIO, con almacenamiento local predeterminado y credenciales cifradas.

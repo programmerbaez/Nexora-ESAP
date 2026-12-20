@@ -67,6 +67,9 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
             Route::patch('/cuota', [RepositorioController::class, 'cuota'])->name('cuota');
             Route::prefix('{nodo}')->where(['nodo' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'])->group(function () {
                 Route::get('/descargar', [RepositorioController::class, 'contenido'])->name('descargar');
+                Route::get('/versiones', [RepositorioController::class, 'historial'])->name('historial');
+                Route::get('/versiones/{numero}/texto', [RepositorioController::class, 'texto'])->whereNumber('numero')->name('texto');
+                Route::post('/versiones', [RepositorioController::class, 'versionar'])->name('versionar');
                 Route::get('/previa', [RepositorioController::class, 'contenido'])->name('previa');
                 Route::patch('/', [RepositorioController::class, 'actualizar'])->name('actualizar');
                 Route::post('/traslado', [RepositorioController::class, 'trasladar'])->name('trasladar');

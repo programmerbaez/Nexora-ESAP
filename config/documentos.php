@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'estados' => ['borrador', 'en revisión', 'aprobado', 'vigente', 'obsoleto', 'archivado'],
     'dropbox' => ['clave' => env('DOCUMENTOS_DROPBOX_CLAVE'), 'secreto' => env('DOCUMENTOS_DROPBOX_SECRETO')],
     'minio' => ['endpoint' => env('DOCUMENTOS_MINIO_ENDPOINT')],
     'objetos_webhook_token' => env('DOCUMENTOS_OBJETOS_WEBHOOK_TOKEN'),

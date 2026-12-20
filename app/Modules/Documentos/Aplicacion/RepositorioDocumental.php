@@ -6,6 +6,7 @@ use App\Core\Auditoria\AccionAuditoria;
 use App\Core\Auditoria\ContextoAuditoria;
 use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Modelos\Empresa;
+use App\Modules\Documentos\Infraestructura\ErrorAlmacen;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -57,6 +58,27 @@ final class RepositorioDocumental
     /** @param array<int, UploadedFile> $archivos */
     public function cargar(AccesoDocumental $acceso, ContextoAuditoria $contexto, ?string $padre, array $archivos, array $rutas, array $directorios): void
     {
+        $preparados = $this->preparar($archivos, $rutas);
+        $carpetas = array_map($this->segmentos(...), $directorios);
+        $this->conArchivos($acceso, $contexto, function (AccesoDocumental $vigente, array &$nuevos) use ($contexto, $padre, $preparados, $carpetas) {
+            $vigente->carpeta($padre, true);
+            foreach ($carpetas as $ruta) {
+                $this->crearRuta($vigente, $contexto, $padre, $ruta);
+            }
+            foreach ($preparados as $entrada) {
+                $destino = $this->crearRuta($vigente, $contexto, $padre, $entrada['ruta']);
+                $this->nombreLibre($vigente, $destino, $entrada['nombre']);
+                $blob = $this->almacenar($vigente, $entrada, $nuevos);
+                $nodo = $this->crearNodo($vigente, $destino, $entrada['nombre'], $blob->id);
+                $this->registrar($contexto, AccionAuditoria::Creacion, $nodo, despues: [
+                    'padre_id' => $destino, 'bytes' => $entrada['bytes'], 'estado' => $blob->estado,
+                ]);
+            }
+        });
+    }
+
+    private function preparar(array $archivos, array $rutas): array
+    {
         $preparados = [];
         foreach ($archivos as $indice => $archivo) {
             $ruta = $this->segmentos($rutas[$indice] ?? $archivo->getClientOriginalName());
@@ -74,53 +96,16 @@ final class RepositorioDocumental
             }
             $preparados[] = compact('archivo', 'ruta', 'nombre', 'mime', 'bytes', 'huella');
         }
-        $carpetas = array_map($this->segmentos(...), $directorios);
+
+        return $preparados;
+    }
+
+    private function conArchivos(AccesoDocumental $acceso, ContextoAuditoria $contexto, callable $accion): void
+    {
         $nuevos = [];
         try {
-            $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $padre, $preparados, $carpetas, &$nuevos) {
-                $vigente->carpeta($padre, true);
-                $ocupado = $this->ocupado($vigente->empresa());
-                $limite = $this->limite($vigente->empresa());
-                foreach ($carpetas as $ruta) {
-                    $this->crearRuta($vigente, $contexto, $padre, $ruta);
-                }
-                foreach ($preparados as $entrada) {
-                    $destino = $this->crearRuta($vigente, $contexto, $padre, $entrada['ruta']);
-                    $this->nombreLibre($vigente, $destino, $entrada['nombre']);
-                    $blob = $this->blobs($vigente->empresa())->where('sha256', $entrada['huella'])->first();
-                    if ($blob?->estado === 'rechazado') {
-                        throw ValidationException::withMessages(['archivos' => 'Uno de los contenidos fue rechazado por seguridad.']);
-                    }
-                    if (! $blob) {
-                        $ocupado += $entrada['bytes'];
-                        if ($ocupado > $limite) {
-                            throw ValidationException::withMessages(['archivos' => 'La carga supera la cuota de la empresa.']);
-                        }
-                        $id = (string) Str::uuid();
-                        $estado = config('documentos.cuarentena') ? 'cuarentena' : 'limpio';
-                        $this->blobs($vigente->empresa())->insert([
-                            'id' => $id, 'empresa_id' => $vigente->empresa(), 'sha256' => $entrada['huella'],
-                            'bytes' => $entrada['bytes'], 'mime' => $entrada['mime'], 'estado' => $estado,
-                        ]);
-                        $flujo = fopen($entrada['archivo']->getPathname(), 'rb');
-                        if (! $flujo) {
-                            throw new RuntimeException('No se pudo abrir el archivo recibido.');
-                        }
-                        try {
-                            $this->almacen->guardar($vigente->empresa(), $id, $flujo);
-                            $nuevos[] = $this->almacen->retiro($vigente->empresa(), $id);
-                        } finally {
-                            if (is_resource($flujo)) {
-                                fclose($flujo);
-                            }
-                        }
-                        $blob = (object) ['id' => $id, 'estado' => $estado];
-                    }
-                    $nodo = $this->crearNodo($vigente, $destino, $entrada['nombre'], $blob->id);
-                    $this->registrar($contexto, AccionAuditoria::Creacion, $nodo, despues: [
-                        'padre_id' => $destino, 'bytes' => $entrada['bytes'], 'estado' => $blob->estado,
-                    ]);
-                }
+            $this->ejecutar($acceso, $contexto, function ($vigente) use ($accion, &$nuevos) {
+                $accion($vigente, $nuevos);
             });
         } catch (\Throwable $error) {
             foreach ($nuevos as $retirar) {
@@ -130,24 +115,146 @@ final class RepositorioDocumental
         }
     }
 
+    private function almacenar(AccesoDocumental $vigente, array $entrada, array &$nuevos): stdClass
+    {
+        $blob = $this->blobs($vigente->empresa())->where('sha256', $entrada['huella'])->first();
+        if ($blob?->estado === 'rechazado') {
+            throw ValidationException::withMessages(['archivos' => 'Uno de los contenidos fue rechazado por seguridad.']);
+        }
+        if (! $blob) {
+            if ($this->ocupado($vigente->empresa()) + $entrada['bytes'] > $this->limite($vigente->empresa())) {
+                throw ValidationException::withMessages(['archivos' => 'La carga supera la cuota de la empresa.']);
+            }
+            $id = (string) Str::uuid();
+            $estado = config('documentos.cuarentena') ? 'cuarentena' : 'limpio';
+            $this->blobs($vigente->empresa())->insert([
+                'id' => $id, 'empresa_id' => $vigente->empresa(), 'sha256' => $entrada['huella'],
+                'bytes' => $entrada['bytes'], 'mime' => $entrada['mime'], 'estado' => $estado,
+            ]);
+            $flujo = fopen($entrada['archivo']->getPathname(), 'rb');
+            if (! $flujo) {
+                throw new RuntimeException('No se pudo abrir el archivo recibido.');
+            }
+            try {
+                $this->almacen->guardar($vigente->empresa(), $id, $flujo);
+                $nuevos[] = $this->almacen->retiro($vigente->empresa(), $id);
+            } finally {
+                if (is_resource($flujo)) {
+                    fclose($flujo);
+                }
+            }
+            $blob = (object) ['id' => $id, 'estado' => $estado];
+        }
+
+        return $blob;
+    }
+
+    public function versionar(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, array $datos): void
+    {
+        $this->conArchivos($acceso, $contexto, function (AccesoDocumental $vigente, array &$nuevos) use ($contexto, $id, $datos) {
+            $nodo = $vigente->exigir($id, true);
+            abort_unless($nodo->blob_id, 404);
+            HistorialDocumental::comprobar($nodo, $datos['version']);
+            $empresa = $vigente->empresa();
+            $actualizacion = [];
+            $cambio = $datos['cambio'];
+            if (isset($datos['revisado'])) {
+                $control = json_decode($nodo->control, true);
+                if (! $control['periodo']) {
+                    throw ValidationException::withMessages(['revisado' => 'Configura primero el periodo de revisión.']);
+                }
+                $control['revision'] = today()->addDays($control['periodo'])->toDateString();
+                $actualizacion['control'] = json_encode($control, JSON_THROW_ON_ERROR);
+                $cambio = 'Revisión periódica: '.$cambio;
+            } elseif (isset($datos['control'])) {
+                $control = $datos['control'];
+                $personas = array_column(HistorialDocumental::personas($vigente), 'id');
+                $asignados = [...($control['aprobadores'] ?? []), $control['responsable'] ?? null];
+                if (array_diff(array_filter($asignados, fn ($id) => $id !== null), $personas)) {
+                    throw ValidationException::withMessages(['control' => 'Selecciona integrantes activos y verificados de la empresa.']);
+                }
+                $control['aprobadores'] = array_map('intval', $control['aprobadores'] ?? []);
+                foreach (['responsable', 'periodo'] as $campo) {
+                    $control[$campo] = isset($control[$campo]) ? (int) $control[$campo] : null;
+                }
+                if ($control['periodo'] && empty($control['revision'])) {
+                    $control['revision'] = today()->addDays($control['periodo'])->toDateString();
+                }
+                $actualizacion['control'] = json_encode($control, JSON_THROW_ON_ERROR);
+            }
+            if (isset($datos['archivo'])) {
+                $entrada = $this->preparar([$datos['archivo']], [$nodo->nombre])[0];
+                $blob = $this->almacenar($vigente, $entrada, $nuevos);
+                $actualizacion['blob_id'] = $blob->id;
+                $huella = $entrada['huella'];
+            } elseif (isset($datos['restaurar'])) {
+                $origen = HistorialDocumental::consulta($empresa)->where('nodo_id', $id)->where('numero', $datos['restaurar'])->firstOrFail();
+                $blob = $this->blobs($empresa)->where('id', $origen->blob_id)->firstOrFail();
+                if ($blob->estado !== 'limpio' || $blob->sha256 !== $origen->sha256 || $origen->numero >= $nodo->version) {
+                    throw ValidationException::withMessages(['restaurar' => 'Selecciona una versión anterior válida y limpia.']);
+                }
+                $actualizacion['blob_id'] = $blob->id;
+                $huella = $origen->sha256;
+                $cambio = "Restauración de v{$origen->numero}: ".$cambio;
+            }
+            if (isset($huella)) {
+                try {
+                    $integro = hash_equals($huella, $this->almacen->huella($empresa, $actualizacion['blob_id']));
+                } catch (ErrorAlmacen) {
+                    $integro = false;
+                }
+                if (! $integro) {
+                    throw ValidationException::withMessages(['version' => 'No se pudo verificar la integridad del contenido.']);
+                }
+            }
+            $vigente->consulta()->where('id', $id)->update($actualizacion);
+            HistorialDocumental::registrar($vigente, $id, $cambio);
+            $this->registrar($contexto, isset($origen) ? AccionAuditoria::Restauracion : AccionAuditoria::Modificacion, $id,
+                ['version' => $nodo->version], ['version' => $nodo->version + 1]);
+        });
+    }
+
+    public function texto(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, int $numero): ?string
+    {
+        return $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $numero) {
+            $vigente->exigir($id);
+            $empresa = $vigente->empresa();
+            $version = HistorialDocumental::consulta($empresa)->where('nodo_id', $id)->where('numero', $numero)->firstOrFail();
+            $blob = $this->blobs($empresa)->where('id', $version->blob_id)->firstOrFail();
+            if ($blob->estado !== 'limpio' || $blob->bytes > 262144 || ! in_array($blob->mime, ['text/plain', 'text/csv'], true)) {
+                return null;
+            }
+            $texto = $this->almacen->texto($empresa, $blob->id, $blob->bytes);
+            abort_unless(hash_equals($version->sha256, hash('sha256', $texto)), 409);
+            $this->registrar($contexto, AccionAuditoria::Acceso, $id, despues: ['version' => $numero]);
+
+            return mb_check_encoding($texto, 'UTF-8') ? $texto : null;
+        });
+    }
+
     public function actualizar(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, array $datos): void
     {
         $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $datos) {
             $nodo = $vigente->exigir($id, true);
+            HistorialDocumental::comprobar($nodo, $datos['version'] ?? null);
             $this->nombreLibre($vigente, $nodo->padre_id, $datos['nombre'], $id);
             $vigente->consulta()->where('id', $id)->update([
                 'nombre' => $datos['nombre'], 'nombre_clave' => mb_strtolower($datos['nombre']),
                 'descripcion' => $datos['descripcion'] ?? null, 'etiquetas' => $this->json($datos['etiquetas'] ?? []),
                 'updated_at' => now(),
             ]);
+            if ($nodo->blob_id || $nodo->nombre !== $datos['nombre']) {
+                HistorialDocumental::registrar($vigente, $id, $nodo->blob_id ? 'Edición de metadatos' : 'Cambio de nombre de carpeta');
+            }
             $this->registrar($contexto, AccionAuditoria::Modificacion, $id);
         });
     }
 
-    public function moverOCopiar(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, ?string $destino, string $nombre, bool $copiar): void
+    public function moverOCopiar(AccesoDocumental $acceso, ContextoAuditoria $contexto, string $id, ?string $destino, string $nombre, bool $copiar, ?int $version): void
     {
-        $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $destino, $nombre, $copiar) {
+        $this->ejecutar($acceso, $contexto, function (AccesoDocumental $vigente) use ($contexto, $id, $destino, $nombre, $copiar, $version) {
             $nodo = $vigente->exigir($id, true);
+            HistorialDocumental::comprobar($nodo, $version);
             $carpeta = $vigente->carpeta($destino, true);
             // Un traslado o una copia puede cambiar quién hereda acceso.
             abort_unless($vigente->administrador(), 403, 'Solo un administrador puede mover o copiar contenido entre carpetas.');
@@ -159,6 +266,7 @@ final class RepositorioDocumental
                 $vigente->consulta()->where('id', $id)->update([
                     'padre_id' => $destino, 'nombre' => $nombre, 'nombre_clave' => mb_strtolower($nombre), 'updated_at' => now(),
                 ]);
+                HistorialDocumental::registrar($vigente, $id, 'Cambio de ubicación');
                 $this->registrar($contexto, AccionAuditoria::Movimiento, $id, ['padre_id' => $nodo->padre_id], ['padre_id' => $destino]);
 
                 return;
@@ -277,6 +385,9 @@ final class RepositorioDocumental
                 if (DB::table('documentos_vinculos')->where(['empresa_id' => $vigente->empresa(), 'nodo_id' => $nodo->id])->exists()) {
                     throw ValidationException::withMessages(['papelera' => 'Desvincula los documentos de sus módulos antes de eliminarlos definitivamente.']);
                 }
+                foreach (HistorialDocumental::consulta($vigente->empresa())->where('nodo_id', $nodo->id)->pluck('blob_id') as $blob) {
+                    $blobs[$blob] = true;
+                }
                 $vigente->consulta()->where('id', $nodo->id)->delete();
                 $this->registrar($contexto, AccionAuditoria::Eliminacion, $nodo->id, motivo: 'purga');
                 if ($nodo->blob_id) {
@@ -284,7 +395,7 @@ final class RepositorioDocumental
                 }
             }
             foreach (array_keys($blobs) as $blob) {
-                if (! $vigente->consulta()->where('blob_id', $blob)->exists()) {
+                if (! $vigente->consulta()->where('blob_id', $blob)->exists() && ! HistorialDocumental::consulta($vigente->empresa())->where('blob_id', $blob)->exists()) {
                     $this->blobs($vigente->empresa())->where('id', $blob)->delete();
                     DB::afterCommit($this->almacen->retiro($vigente->empresa(), $blob));
                 }
@@ -411,6 +522,9 @@ final class RepositorioDocumental
             'descripcion' => $copia->descripcion ?? null, 'etiquetas' => $copia->etiquetas ?? null,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        if ($blob) {
+            HistorialDocumental::registrar($acceso, $id, $copia ? 'Copia inicial' : 'Carga inicial');
+        }
 
         return $id;
     }

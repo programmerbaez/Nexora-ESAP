@@ -4,6 +4,7 @@ namespace App\Core\Dashboard;
 
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Modules\Documentos\Aplicacion\AccesoDocumental;
+use App\Modules\Documentos\Aplicacion\HistorialDocumental;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,12 @@ final class WidgetsDashboard
                 ])->values();
             }
         }
+
+        $avisos = HistorialDocumental::avisos($acceso ?? new AccesoDocumental($alcance->membresia));
+        $datos['notificaciones'] = collect($avisos)->take(8)->map(fn ($aviso) => [
+            'titulo' => $aviso['nombre'], 'detalle' => $aviso['mensaje'], 'fecha' => $aviso['fecha'],
+            'href' => route('empresas.documentos.explorar', ['empresa' => $empresa->id], false),
+        ])->concat($datos['notificaciones']);
 
         return $datos;
     }

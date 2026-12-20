@@ -20,6 +20,19 @@ final class AlmacenEnrutado implements AlmacenDocumental
         $this->operar($empresa, 'escribir', fn ($proveedor) => $proveedor->escribir($this->ruta($empresa, $blob), $flujo));
     }
 
+    public function texto(int $empresa, string $blob, int $limite): string
+    {
+        $flujo = $this->operar($empresa, 'leer', fn ($proveedor) => $proveedor->leer($this->ruta($empresa, $blob)));
+        if (! is_resource($flujo)) {
+            throw new ErrorAlmacen('contenido_ausente');
+        }
+        try {
+            return (string) stream_get_contents($flujo, $limite + 1);
+        } finally {
+            fclose($flujo);
+        }
+    }
+
     public function huella(int $empresa, string $blob): string
     {
         $flujo = $this->operar($empresa, 'verificar', fn ($proveedor) => $proveedor->leer($this->ruta($empresa, $blob)));

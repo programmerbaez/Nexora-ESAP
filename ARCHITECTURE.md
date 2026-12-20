@@ -79,6 +79,10 @@ La clave se conserva fuera de la base y se mantiene estable para verificar regis
 
 ## Repositorio documental
 
+`HistorialDocumental` registra una instantánea en `documentos_versiones` por empresa, nodo y número. La versión actual del nodo es la base obligatoria de edición, traslado y publicación de archivos. El repositorio la coteja dentro del bloqueo de empresa y condiciona el incremento en la base de datos. La revisión, sus metadatos y la auditoría se confirman juntas. Cada copia inicia un historial independiente; mover o renombrar una carpeta registra el cambio de ruta en sus archivos descendientes.
+
+Las versiones referencian contenidos inmutables. La restauración valida la huella física de la versión origen y vuelve a apuntar a sus bytes con un número nuevo. Los permisos y vínculos siguen asociados al UUID, no a una versión. Rige el acceso actual al archivo y se ocultan los nombres de carpetas históricas sin acceso. La purga comprueba tanto los nodos como los historiales restantes antes de liberar un contenido. Los avisos del explorador y del dashboard se calculan desde el control actual y la fecha de la última versión.
+
 `App/Modules/Documentos` mantiene un árbol por empresa con UUID estables. Los nombres y la jerarquía pertenecen al catálogo relacional. El almacenamiento recibe el identificador de empresa y el UUID de contenido para resolver los archivos gestionados. Sus claves nunca se forman con nombres o rutas del usuario. Las claves foráneas compuestas restringen padres, contenidos, membresías y vínculos a la misma empresa.
 
 `AccesoDocumental` resuelve el permiso explícito más cercano y descarta recursos dentro de ramas eliminadas. Las lecturas, los resultados de búsqueda, los favoritos y los recientes pasan por ese mismo control. Solo los administradores pueden cambiar ubicaciones y permisos. `RepositorioDocumental` valida el contexto del actor y serializa escrituras por empresa. Los cambios del catálogo y sus eventos se registran dentro de la transacción. Una carga fallida compensa los archivos recién escritos y la purga retira los contenidos huérfanos después de confirmar la transacción.

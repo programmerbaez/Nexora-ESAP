@@ -87,6 +87,13 @@
 - [ ] Verificar conexiones con cuentas reales de Dropbox y Amazon S3, y con una instancia real de MinIO.
 - [ ] Integrar un analizador automático de archivos.
 
+## Versiones y control documental
+
+- [x] Migrar el catálogo existente e incorporar historial por UUID, control de ediciones, comparación y recuperación sin sobrescrituras.
+- [x] Integrar calendario, estados, asignaciones, avisos y referencias con los permisos documentales.
+- [x] Verificar concurrencia optimista, integridad, permisos, aislamiento, recuperación y purga en SQLite y PostgreSQL. Aplicar, revertir y reaplicar la migración en ambos motores.
+- [x] Probar en Brave la carga de una revisión, la comparación de texto y la restauración desde el historial móvil.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

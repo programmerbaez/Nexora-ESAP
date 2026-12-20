@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./marca.css";
+@import "./portal.css";
 
 @theme inline {
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;

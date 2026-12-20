@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-10 · Portal público institucional
+
+- Implementado el portal de inicio, el catálogo, las industrias, la integración, las preguntas frecuentes y la demostración identificada con datos ficticios.
+- Añadidas las rutas informativas, la política de privacidad, los términos de uso y el acceso al dashboard para sesiones autenticadas.
+- Centralizados los contenidos y la versión de portada. Añadidos metadatos en el HTML inicial e imagen ilustrativa local en dos variantes WebP.
+
 ## 2026-12-10 · Sistema de diseño empresarial
 
 - Incorporados tokens semánticos, paleta institucional y temas claro, oscuro y automático.

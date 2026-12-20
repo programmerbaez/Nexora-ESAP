@@ -9,7 +9,8 @@
         "build": "vite build",
         "dev": "vite",
         "types": "tsc --noEmit",
-        "test:diseno": "node tests/browser/diseno.mjs"
+        "test:diseno": "node tests/browser/diseno.mjs",
+        "test:portal": "node tests/browser/portal.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^2.0.0",

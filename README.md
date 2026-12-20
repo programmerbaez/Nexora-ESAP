@@ -61,6 +61,14 @@ En el entorno de despliegue establece `APP_ENV=production`, `APP_DEBUG=false`, `
 
 Instala las dependencias PHP con `composer install --no-dev --optimize-autoloader`, compila los recursos con `npm ci` y `npm run build`, y ejecuta `php artisan migrate --force` con la conexión al entorno previsto. Sirve exclusivamente `public/` desde el servidor web.
 
+## Portal institucional
+
+La ruta `/` sirve la portada pública. Edita los textos, las secciones y los estados del catálogo en [config/portal.php](config/portal.php). La versión del pie se puede configurar mediante `NEXORA_VERSION`. Configura `APP_URL` con la dirección pública de la instalación para que coincidan los metadatos canónicos y de redes sociales.
+
+Las rutas informativas incluyen `/soluciones`, `/modulos`, `/industrias`, `/acerca-de`, `/documentacion`, `/privacidad` y `/terminos-de-uso`. La demostración del dashboard contiene datos ficticios. `/dashboard` solo acepta sesiones autenticadas y el inicio con credenciales sigue en desarrollo. El responsable del despliegue puede ajustar la información de privacidad y términos a su instalación. Consulta [la procedencia de la imagen](docs/RECURSOS-PORTAL.md).
+
+Usa `npm run test:portal` con Nexora en ejecución para comprobar la navegación y la accesibilidad básica del portal en Chromium. La prueba usa las mismas variables y el mismo navegador instalado que la prueba del sistema de diseño.
+
 ## Sistema de diseño
 
 Con `APP_ENV=local`, abre [la demostración de componentes](http://127.0.0.1:8000/desarrollo/componentes) desde el enlace **Sistema de diseño**. Allí puedes probar los temas, la navegación, los formularios, los estados, las notificaciones y la tabla interactiva.

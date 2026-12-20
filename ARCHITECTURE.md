@@ -41,3 +41,9 @@ Docker Compose utiliza una imagen de Apache y PHP compartida por la web, las mig
 `TemaProvider` aplica el tema al documento y guarda la preferencia en el navegador. El modo automático sigue la preferencia del sistema mientras se usa la aplicación. Los paneles y los diálogos administran el foco, aceptan Escape y lo devuelven al control que los abrió. Las confirmaciones destructivas enfocan primero Cancelar.
 
 Laravel sirve la demostración solo con `APP_ENV=local`. Los datos de ejemplo viven en `resources/js/demos/` y se restablecen al recargar.
+
+## Portal institucional
+
+`config/portal.php` concentra los contenidos, las rutas informativas, el orden de las secciones, los estados, la versión y los datos ficticios. Las rutas públicas entregan páginas Inertia. El controlador del portal aporta los metadatos a Blade para el HTML inicial y a React para actualizarlos al navegar. La portada precarga la variante de imagen que corresponde al ancho y la densidad del dispositivo.
+
+La raíz es pública incluso con una sesión activa. La ruta `/dashboard` exige el guard de Laravel y muestra una vista ilustrativa sin consultar información empresarial. El acceso con credenciales corresponde a la etapa de identidad. `/iniciar-sesion` informa de su estado y queda fuera de la indexación junto con el dashboard.

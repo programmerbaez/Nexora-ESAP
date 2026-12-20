@@ -27,6 +27,15 @@
 - [x] Verificar Composer, Pest (8 pruebas y 69 aserciones), Pint, TypeScript y Vite.
 - [x] Probar en Brave sobre macOS Intel los anchos de 320, 390, 768, 1024 y 1440 px. La prueba cubre teclado, restablecimiento del foco, temas, filtros, paginación, formularios y confirmaciones. Axe no detectó infracciones en las vistas comprobadas.
 
+## Etapa 0.3. Portal institucional público
+
+- [x] Publicar el portal en `/` con catálogo, sectores, integración, vista ilustrativa, seguridad y preguntas frecuentes.
+- [x] Centralizar los contenidos y estados en `config/portal.php`, incluida la versión visible `0.3.0`.
+- [x] Añadir rutas informativas e identificar el inicio con credenciales como **En desarrollo**. Verificar el acceso al dashboard con una sesión autenticada de prueba.
+- [x] Incorporar dos variantes WebP locales de la imagen industrial y publicar título, descripción y URL canónica en el HTML inicial.
+- [x] Verificar Composer, Pint, TypeScript, Vite y Pest (18 pruebas y 218 aserciones).
+- [x] Probar la navegación, el foco, los temas y la adaptación entre 320 y 1440 px en Brave sobre macOS Intel. Axe no detectó infracciones en las vistas comprobadas. También se verificó la demostración del sistema de diseño.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

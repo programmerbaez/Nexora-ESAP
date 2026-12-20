@@ -1,10 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Blocks, ChevronRight, House, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, type LucideIcon } from 'lucide-react';
+import { Blocks, ChevronRight, House, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Ventana } from '@/components/ui/dialog';
-import { Select } from '@/components/ui/field';
-import { useTema, type PreferenciaTema } from '@/hooks/tema';
+import { SelectorTema } from '@/components/ui/selector-tema';
 import { cn } from '@/lib/utils';
 
 type Migaja = { etiqueta: string; href?: string };
@@ -19,27 +18,6 @@ export function Breadcrumbs({ ruta }: { ruta: Migaja[] }) {
             </li>)}
         </ol>
     </nav>;
-}
-
-const opcionesTema = { automatico: Monitor, claro: Sun, oscuro: Moon };
-
-function SelectorTema() {
-    const { preferencia, cambiarTema } = useTema();
-    const Icono = opcionesTema[preferencia];
-
-    return <div className="relative shrink-0">
-        <Icono className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden="true" />
-        <Select
-            aria-label="Tema de la interfaz"
-            className="w-auto pr-2 pl-9 text-xs font-semibold"
-            value={preferencia}
-            onChange={evento => cambiarTema(evento.target.value as PreferenciaTema)}
-        >
-            <option value="automatico">Automático</option>
-            <option value="claro">Claro</option>
-            <option value="oscuro">Oscuro</option>
-        </Select>
-    </div>;
 }
 
 const inicio = { href: '/', etiqueta: 'Inicio', icono: House };

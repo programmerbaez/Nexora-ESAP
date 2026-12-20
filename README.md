@@ -186,3 +186,7 @@ npm run build
 Para cambios de arranque, ejecuta `sh scripts/probar-instalacion.sh` desde una copia nueva del ZIP en macOS o Linux. La prueba reinstala, comprueba la conservación de datos y de la clave, verifica conflictos de puerto y prueba `/` y `/up`. Acepta un puerto alternativo como primer argumento. Los cambios de esquema requieren validar migraciones en SQLite y PostgreSQL.
 
 Consulta [la arquitectura](ARCHITECTURE.md), [la hoja de ruta](ROADMAP.md), [el registro de cambios](CHANGELOG.md), [las reglas de seguridad](SECURITY.md) y [el seguimiento](docs/PROGRESS.md).
+
+## Plan maestro y verificación continua
+
+Consulta [el seguimiento por fases](docs/PLAN-MAESTRO.md). GitHub Actions ejecutará las verificaciones esenciales en Linux, Windows y macOS cuando el workflow se incorpore al repositorio. La matriz no sustituye las pruebas locales en Monterey Intel ni las pruebas de integración PostgreSQL.

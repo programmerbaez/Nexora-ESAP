@@ -99,3 +99,11 @@
 - [ ] Configurar verificación continua en Windows, macOS y Linux.
 - [ ] Aplicar el contexto y ampliar las pruebas de aislamiento conforme se incorporen los módulos operativos.
 - [ ] Definir e implementar el alcance funcional de cada módulo según la [hoja de ruta](../ROADMAP.md).
+
+## P00 — Alineación del plan maestro
+
+- [x] Incorporar configuración de CI para tres sistemas operativos.
+- [ ] Ejecutar CI y verificar resultados.
+- [ ] Revisar P01 y P02 contra los criterios del plan maestro.
+
+Ver [PLAN-MAESTRO.md](PLAN-MAESTRO.md).

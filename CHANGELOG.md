@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 2026-12-20 · P00: alineación del plan maestro
+
+- Incorporado workflow de verificación multiplataforma y registro de fases del plan maestro. Ejecución de CI pendiente.
+
+
 ## 2026-12-11 · Versiones y control documental
 
 - Incorporados historial por archivo, estados configurables, responsables, aprobadores, vigencia y revisiones periódicas.

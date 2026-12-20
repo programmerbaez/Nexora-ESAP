@@ -14,3 +14,9 @@ Comunica el hallazgo por el canal privado del equipo responsable del repositorio
 ## Datos de empresa
 
 El núcleo valida la membresía y el contexto activo en cada ruta empresarial. Las consultas y relaciones usan la empresa autorizada. Los archivos privados y las tareas en cola se vinculan a la empresa. Las exportaciones vuelven a verificar la membresía antes de generarse y solo se entregan al solicitante autorizado. Consulta los límites en [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Auditoría
+
+Autoriza la lectura y exportación solo desde una membresía administradora de la empresa activa. Registra estados mediante la lista permitida de `config/auditoria.php`. Los nombres personales, correos, IP, agentes de usuario, rutas de archivos y credenciales quedan fuera de los datos del evento. Los resultados y cambios de estado se registran con códigos estructurados.
+
+Mantén `AUDITORIA_CLAVE` en el gestor de secretos del despliegue. Conserva la cabecera firmada fuera de la base si debes detectar la restauración de una copia histórica completa. Ejecuta la retención desde la consola autorizada y conserva los puntos de control.

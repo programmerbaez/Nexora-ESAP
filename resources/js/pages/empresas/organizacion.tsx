@@ -119,7 +119,10 @@ export default function Organizacion({ empresa, modulos, catalogos, administrar,
                             <p className="wrap-anywhere text-sm text-muted-foreground">{empresa.razon_social} · {empresa.identificacion_tributaria}</p>
                         </div>
                     </div>
-                    <Link href="/empresas" className="inline-flex min-h-10 items-center rounded-control border border-input bg-card px-4 text-sm font-semibold hover:bg-muted">Cambiar empresa</Link>
+                    <div className="flex flex-wrap gap-2">
+                        {administrar && <Link href={`${base}/auditoria`} className="inline-flex min-h-10 items-center rounded-control border border-input bg-card px-4 text-sm font-semibold hover:bg-muted">Abrir auditoría</Link>}
+                        <Link href="/empresas" className="inline-flex min-h-10 items-center rounded-control border border-input bg-card px-4 text-sm font-semibold hover:bg-muted">Cambiar empresa</Link>
+                    </div>
                 </div>
                 <AvisoCuenta />
                 <div className="grid gap-4 xl:grid-cols-2">

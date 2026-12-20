@@ -2,6 +2,9 @@
 
 namespace App\Core\Empresas\Http;
 
+use App\Core\Auditoria\AccionAuditoria;
+use App\Core\Auditoria\ContextoAuditoria;
+use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ArchivosEmpresa;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
@@ -22,6 +25,8 @@ use Inertia\Inertia;
 
 final class EmpresaController
 {
+    public function __construct(private readonly RegistroAuditoria $auditoria) {}
+
     public function indice(Request $request, ContextoEmpresa $contexto)
     {
         $usuario = $request->user();
@@ -39,6 +44,8 @@ final class EmpresaController
         $datos = $request->validate(['empresa_id' => ['required', 'integer', 'min:1']]);
         $membresia = $contexto->membresia($request->user(), (int) $datos['empresa_id']);
         abort_unless($membresia, 404);
+        $this->auditoria->registrar(ContextoAuditoria::web($request, $membresia->empresa_id), 'organizacion',
+            AccionAuditoria::Acceso, 'empresa', $membresia->empresa_id, 'consulta');
         $request->session()->put(ContextoEmpresa::SESION, $membresia->empresa_id);
         $request->session()->forget('dashboard.sede');
         Inertia::clearHistory();
@@ -63,10 +70,31 @@ final class EmpresaController
             throw ValidationException::withMessages(['administrador' => 'Indica el correo de una cuenta previamente verificada.']);
         }
         try {
-            $empresa = DB::transaction(function () use ($datos, $administrador, $incorporar, $archivos) {
+            $empresa = DB::transaction(function () use ($request, $datos, $administrador, $incorporar, $archivos) {
                 $empresa = $incorporar->ejecutar($datos, $administrador);
+                $ambito = ContextoAuditoria::web($request, $empresa->id);
+                $this->auditoria->registrar($ambito, 'organizacion', AccionAuditoria::Creacion, 'empresa', $empresa->id,
+                    'incorporacion', despues: $empresa->getAttributes());
+                foreach ($empresa->sedes()->with('plantas.departamentos')->get() as $sede) {
+                    $ambitoSede = ContextoAuditoria::web($request, $empresa->id, $sede->id);
+                    $this->auditoria->registrar($ambitoSede, 'organizacion', AccionAuditoria::Creacion, 'sede', $sede->id, 'incorporacion');
+                    foreach ($sede->plantas as $planta) {
+                        $this->auditoria->registrar($ambitoSede, 'organizacion', AccionAuditoria::Creacion, 'planta', $planta->id,
+                            'incorporacion', despues: $planta->getAttributes());
+                        foreach ($planta->departamentos as $departamento) {
+                            $this->auditoria->registrar(ContextoAuditoria::web($request, $empresa->id, $sede->id, $departamento->id),
+                                'organizacion', AccionAuditoria::Creacion, 'departamento', $departamento->id,
+                                'incorporacion', despues: $departamento->getAttributes());
+                        }
+                    }
+                }
+                $membresia = $empresa->membresias()->sole();
+                $this->auditoria->registrar($ambito, 'organizacion', AccionAuditoria::CambioPermisos, 'membresia',
+                    $membresia->id, 'asignacion', despues: $membresia->getAttributes());
                 if (! empty($datos['logo'])) {
-                    $archivos->guardarLogo($empresa, $datos['logo']);
+                    $archivos->guardarLogo($empresa, $datos['logo'], fn () => $this->auditoria->registrar(
+                        $ambito, 'organizacion', AccionAuditoria::Creacion, 'logo', $empresa->id, 'incorporacion', despues: ['configurado' => true],
+                    ));
                 }
 
                 return $empresa;
@@ -156,7 +184,31 @@ final class EmpresaController
                 $reglas['dashboard_aprueba'] = ['sometimes', 'boolean'];
             }
             $datos = $request->validate($reglas);
-            $fila ? $fila->update($datos) : $relacion->create($datos);
+            $antes = $fila?->attributesToArray() ?? [];
+            if ($fila) {
+                $fila->update($datos);
+            } else {
+                $fila = $relacion->create($datos);
+            }
+            $campoPadre = $definicion['campo'] ?? null;
+            $movimiento = $campoPadre !== null && array_key_exists($campoPadre, $antes)
+                && (int) $antes[$campoPadre] !== (int) $fila->{$campoPadre};
+            $accion = $antes === [] ? AccionAuditoria::Creacion : ($movimiento ? AccionAuditoria::Movimiento : AccionAuditoria::Modificacion);
+            $entidad = $definicion['entidad'];
+            $departamento = match ($entidad) {
+                'departamento' => $fila->id,
+                'cargo', 'centro-costo' => $fila->departamento_id,
+                default => null,
+            };
+            $sede = match ($entidad) {
+                'sede' => $fila->id,
+                'planta' => $fila->sede_id,
+                'departamento' => $fila->planta->sede_id,
+                'cargo', 'centro-costo' => $fila->departamento->planta->sede_id,
+                default => null,
+            };
+            $this->auditoria->registrar(ContextoAuditoria::web($request, $empresa->id, $sede, $departamento), 'organizacion',
+                $accion, $entidad, $fila->id, $movimiento ? 'traslado' : 'administracion', $antes, $fila->attributesToArray());
         });
 
         return back()->with('status', 'Registro de la organización guardado.');
@@ -165,7 +217,7 @@ final class EmpresaController
     public function asignar(Request $request)
     {
         $datos = $request->validate(['correo' => ['required', 'email', 'max:254'], 'rol' => ['required', 'in:administrador,integrante'], 'cargo_id' => ['sometimes', 'nullable', 'integer']]);
-        $this->administrar($request, function (Empresa $empresa) use ($datos) {
+        $this->administrar($request, function (Empresa $empresa) use ($request, $datos) {
             $usuario = User::where('email', mb_strtolower($datos['correo']))->whereNotNull('email_verified_at')->first();
             if (! $usuario) {
                 throw ValidationException::withMessages(['correo' => 'Indica el correo de una cuenta previamente verificada.']);
@@ -178,7 +230,12 @@ final class EmpresaController
                 $this->conservarAdministrador($empresa, $membresia);
             }
 
-            $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null, ...array_intersect_key($datos, ['cargo_id' => true])]);
+            $antes = $membresia ? $this->estadoMembresia($membresia) : [];
+            $vinculo = $empresa->membresias()->updateOrCreate(['user_id' => $usuario->id], ['rol' => $datos['rol'], 'revocada_en' => null, ...array_intersect_key($datos, ['cargo_id' => true])]);
+            $reactivada = $antes['revocada'] ?? false;
+            $this->auditoria->registrar($this->ambitoMembresia($request, $vinculo), 'organizacion',
+                $reactivada ? AccionAuditoria::Restauracion : AccionAuditoria::CambioPermisos,
+                'membresia', $vinculo->id, $reactivada ? 'reactivacion' : 'asignacion', $antes, $this->estadoMembresia($vinculo));
         });
 
         return back()->with('status', 'Membresía guardada.');
@@ -186,10 +243,13 @@ final class EmpresaController
 
     public function revocar(Request $request, int $empresa, int $membresia)
     {
-        $this->administrar($request, function (Empresa $empresa) use ($membresia) {
+        $this->administrar($request, function (Empresa $empresa) use ($request, $membresia) {
             $vinculo = $empresa->membresias()->activa()->findOrFail($membresia);
             $this->conservarAdministrador($empresa, $vinculo);
+            $antes = $this->estadoMembresia($vinculo);
             $vinculo->update(['revocada_en' => now()]);
+            $this->auditoria->registrar($this->ambitoMembresia($request, $vinculo), 'organizacion',
+                AccionAuditoria::CambioPermisos, 'membresia', $vinculo->id, 'revocacion', $antes, $this->estadoMembresia($vinculo));
         });
 
         return back()->with('status', 'Membresía revocada.');
@@ -199,7 +259,12 @@ final class EmpresaController
     {
         $this->administrar($request, function (Empresa $empresa) use ($request, $archivos) {
             $request->validate(['logo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=2048,max_height=2048']]);
-            $archivos->guardarLogo($empresa, $request->file('logo'));
+            $previo = $empresa->logo !== null;
+            $archivos->guardarLogo($empresa, $request->file('logo'), fn () => $this->auditoria->registrar(
+                ContextoAuditoria::web($request, $empresa->id), 'organizacion',
+                $previo ? AccionAuditoria::Modificacion : AccionAuditoria::Creacion, 'logo',
+                $empresa->id, 'administracion', ['configurado' => $previo], ['configurado' => true],
+            ));
         });
 
         return back()->with('status', 'Logotipo actualizado.');
@@ -219,8 +284,16 @@ final class EmpresaController
     {
         $empresa = $this->empresa($request);
         Gate::authorize('view', $empresa);
-        $exportacion = $empresa->exportaciones()->create(['user_id' => $request->user()->id, 'estado' => 'pendiente']);
-        ExportarOrganizacion::dispatch($empresa->id, $request->user()->id, $exportacion->id);
+        $correlacion = ContextoAuditoria::correlacion($request);
+        $exportacion = DB::transaction(function () use ($empresa, $request) {
+            $exportacion = $empresa->exportaciones()->create(['user_id' => $request->user()->id, 'estado' => 'pendiente']);
+            $this->auditoria->registrar($this->ambitoMembresia($request, $request->attributes->get('membresiaValidada')),
+                'organizacion', AccionAuditoria::Exportacion, 'exportacion', $exportacion->id, 'solicitud',
+                despues: ['estado' => 'pendiente']);
+
+            return $exportacion;
+        });
+        ExportarOrganizacion::dispatch($empresa->id, $request->user()->id, $exportacion->id, $correlacion);
 
         return back()->with('status', 'Se solicitó la exportación. Actualiza la lista para comprobar su estado.');
     }
@@ -235,7 +308,22 @@ final class EmpresaController
         $ruta = $archivos->exportacion($archivo);
         abort_unless(Storage::disk('local')->exists($ruta), 404);
 
+        $this->auditoria->registrar($this->ambitoMembresia($request, $request->attributes->get('membresiaValidada')),
+            'organizacion', AccionAuditoria::Descarga, 'exportacion', $archivo->id, 'consulta');
+
         return Storage::disk('local')->download($ruta, 'organizacion.csv', ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function ambitoMembresia(Request $request, Membresia $membresia): ContextoAuditoria
+    {
+        $departamento = $membresia->cargo?->departamento;
+
+        return ContextoAuditoria::web($request, $membresia->empresa_id, $departamento?->planta?->sede_id, $departamento?->id);
+    }
+
+    private function estadoMembresia(Membresia $membresia): array
+    {
+        return [...$membresia->getAttributes(), 'revocada' => $membresia->revocada_en !== null];
     }
 
     private function empresa(Request $request): Empresa

@@ -17,10 +17,10 @@ return [
     'monedas' => ['COP' => 'Peso colombiano', 'USD' => 'Dólar estadounidense', 'PEN' => 'Sol peruano', 'MXN' => 'Peso mexicano', 'CLP' => 'Peso chileno', 'EUR' => 'Euro'],
     'idiomas' => ['es' => 'Español', 'es-CO' => 'Español (Colombia)', 'en' => 'Inglés'],
     'catalogos' => [
-        'sedes' => ['etiqueta' => 'Sedes', 'relacion' => 'sedes'],
-        'plantas' => ['etiqueta' => 'Plantas industriales', 'relacion' => 'plantas', 'padre' => 'sedes', 'campo' => 'sede_id'],
-        'departamentos' => ['etiqueta' => 'Departamentos', 'relacion' => 'departamentos', 'padre' => 'plantas', 'campo' => 'planta_id'],
-        'centros-costos' => ['etiqueta' => 'Centros de costos', 'relacion' => 'centrosCostos', 'padre' => 'departamentos', 'campo' => 'departamento_id'],
-        'cargos' => ['etiqueta' => 'Cargos', 'relacion' => 'cargos', 'padre' => 'departamentos', 'campo' => 'departamento_id'],
+        'sedes' => ['etiqueta' => 'Sedes', 'relacion' => 'sedes', 'entidad' => 'sede'],
+        'plantas' => ['etiqueta' => 'Plantas industriales', 'relacion' => 'plantas', 'entidad' => 'planta', 'padre' => 'sedes', 'campo' => 'sede_id'],
+        'departamentos' => ['etiqueta' => 'Departamentos', 'relacion' => 'departamentos', 'entidad' => 'departamento', 'padre' => 'plantas', 'campo' => 'planta_id'],
+        'centros-costos' => ['etiqueta' => 'Centros de costos', 'relacion' => 'centrosCostos', 'entidad' => 'centro-costo', 'padre' => 'departamentos', 'campo' => 'departamento_id'],
+        'cargos' => ['etiqueta' => 'Cargos', 'relacion' => 'cargos', 'entidad' => 'cargo', 'padre' => 'departamentos', 'campo' => 'departamento_id'],
     ],
 ];

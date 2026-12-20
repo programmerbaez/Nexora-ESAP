@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 2026-12-10 · Auditoría empresarial
+
+- Incorporado un servicio transversal con datos permitidos, correlación y firmas encadenadas por empresa.
+- Auditados cambios de organización y permisos, accesos relevantes, exportación en cola, descargas y ajustes de retención.
+- Añadidos el historial administrativo, los filtros, el CSV autorizado, la verificación de integridad y la retirada de eventos vencidos con puntos de control.
+
+
 ## 2026-12-10 · Dashboard empresarial privado
 
 - Añadidos selector de empresa y sede, buscador, accesos rápidos, bandejas y disposición de widgets persistente por membresía.

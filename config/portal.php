@@ -74,7 +74,7 @@ return [
             ['icono' => 'documentos', 'titulo' => 'Nube documental', 'texto' => 'Documentos y evidencias vinculados a procesos.'],
             ['icono' => 'mensajes', 'titulo' => 'Mensajería', 'texto' => 'Conversaciones ligadas al contexto de trabajo.'],
             ['icono' => 'avisos', 'titulo' => 'Notificaciones', 'texto' => 'Avisos sobre eventos que requieren atención.'],
-            ['icono' => 'auditoria', 'titulo' => 'Auditoría', 'texto' => 'Registro de acciones y cambios relevantes.'],
+            ['icono' => 'auditoria', 'titulo' => 'Auditoría', 'texto' => 'Historial de cambios de organización, permisos y exportaciones por empresa.', 'disponible' => true],
             ['icono' => 'aprobaciones', 'titulo' => 'Flujos de aprobación', 'texto' => 'Revisión y autorización por responsables.'],
             ['icono' => 'indicadores', 'titulo' => 'Indicadores empresariales', 'texto' => 'Lectura compartida de indicadores operativos.'],
         ]],
@@ -95,7 +95,7 @@ return [
         'seguridad' => ['id' => 'seguridad', 'titulo' => 'Seguridad, privacidad y trazabilidad', 'descripcion' => 'Medidas presentes en el portal y controles previstos para el uso empresarial.', 'elementos' => [
             ['icono' => 'sst', 'titulo' => 'Protección de sesiones', 'texto' => 'El servidor verifica la sesión antes de mostrar el dashboard protegido. El despliegue de producción debe usar HTTPS.', 'disponible' => true],
             ['icono' => 'empresa', 'titulo' => 'Separación de empresas', 'texto' => 'El núcleo verifica las membresías y delimita la organización, sus archivos y exportaciones por empresa.', 'disponible' => true],
-            ['icono' => 'auditoria', 'titulo' => 'Historial de actividad', 'texto' => 'Se prevé registrar cambios y vincular acciones con los procesos empresariales.'],
+            ['icono' => 'auditoria', 'titulo' => 'Historial de actividad', 'texto' => 'El registro empresarial vincula acciones de organización, permisos y exportación con una cadena verificable.', 'disponible' => true],
         ]],
         'preguntas' => ['id' => 'preguntas', 'titulo' => 'Preguntas frecuentes', 'elementos' => [
             ['titulo' => '¿Qué puedo usar en esta etapa?', 'texto' => 'Puedes navegar por el portal, consultar la documentación y explorar la vista previa del dashboard. Los módulos y servicios empresariales están en desarrollo.'],

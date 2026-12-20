@@ -25,6 +25,7 @@ type Props = {
     cargo: string | null;
     departamento: string | null;
     organizacion: string | null;
+    auditoria: string | null;
     widgets: Record<string, string>;
     preferencias: PreferenciasDashboard | null;
     contenido?: Record<string, RegistroDashboard[]> | null;
@@ -34,7 +35,7 @@ function CargaWidgets() {
     return <div role="status"><Estado tipo="carga" titulo="Cargando datos del espacio de trabajo" /></div>;
 }
 
-export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, cargo, departamento, organizacion, widgets, preferencias, contenido }: Props) {
+export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, cargo, departamento, organizacion, auditoria, widgets, preferencias, contenido }: Props) {
     const claves = Object.keys(widgets);
     const orden = [...new Set([...(preferencias?.orden ?? []), ...claves])].filter(clave => claves.includes(clave));
     const ocultos = (preferencias?.ocultos ?? []).filter(clave => claves.includes(clave));
@@ -42,6 +43,8 @@ export default function Dashboard({ empresas, empresaActiva, sedes, sedeActiva, 
 
     const destinos = [{ href: '/dashboard', etiqueta: 'Dashboard', icono: Gauge }];
     if (organizacion) destinos.push({ href: organizacion, etiqueta: 'Organización activa', icono: Building2 });
+
+    if (auditoria) destinos.push({ href: auditoria, etiqueta: 'Auditoría', icono: ShieldAlert });
 
     return <>
         <Head title="Dashboard"><meta head-key="robots" name="robots" content="noindex, nofollow" /></Head>

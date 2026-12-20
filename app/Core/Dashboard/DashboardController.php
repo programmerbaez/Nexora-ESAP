@@ -2,6 +2,9 @@
 
 namespace App\Core\Dashboard;
 
+use App\Core\Auditoria\AccionAuditoria;
+use App\Core\Auditoria\ContextoAuditoria;
+use App\Core\Auditoria\RegistroAuditoria;
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use Illuminate\Http\Request;
@@ -31,6 +34,7 @@ final class DashboardController
             'sedes' => $sedes,
             'cargo' => $membresia?->cargo?->nombre,
             'departamento' => $membresia?->cargo?->departamento?->nombre,
+            'auditoria' => $empresa && $request->user()->can('auditar', $empresa) ? route('empresas.auditoria.index', $empresa->id, false) : null,
             'organizacion' => $empresa ? route('empresas.organizacion', $empresa->id, false) : null,
             'widgets' => $permitidos,
             'preferencias' => $membresia?->preferencias_dashboard,
@@ -38,7 +42,7 @@ final class DashboardController
         ])->withViewData('dashboardPrivado', true)->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
-    public function seleccionar(Request $request)
+    public function seleccionar(Request $request, RegistroAuditoria $auditoria)
     {
         $datos = $request->validate(['empresa_id' => ['required', 'integer', 'min:1'], 'sede_id' => ['nullable', 'integer', 'min:1']]);
         $membresia = $this->contexto->membresia($request->user(), (int) $datos['empresa_id']);
@@ -46,6 +50,8 @@ final class DashboardController
         $alcance = new AlcanceOrganizacion($membresia);
         $sede = isset($datos['sede_id']) ? (int) $datos['sede_id'] : null;
         abort_if($sede !== null && ! $alcance->consulta('sedes')->whereKey($sede)->exists(), 404);
+        $auditoria->registrar(ContextoAuditoria::web($request, $membresia->empresa_id, $sede, $alcance->departamentoId()),
+            'dashboard', AccionAuditoria::Acceso, 'empresa', $membresia->empresa_id, 'consulta');
         $request->session()->put([ContextoEmpresa::SESION => $membresia->empresa_id, 'dashboard.sede' => $sede]);
         Inertia::clearHistory();
 

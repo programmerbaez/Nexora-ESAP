@@ -2,6 +2,10 @@
 
 namespace App\Core\Empresas\Trabajo;
 
+use App\Core\Auditoria\AccionAuditoria;
+use App\Core\Auditoria\ContextoAuditoria;
+use App\Core\Auditoria\RegistroAuditoria;
+use App\Core\Auditoria\ResultadoAuditoria;
 use App\Core\Empresas\Aplicacion\AlcanceOrganizacion;
 use App\Core\Empresas\Aplicacion\ArchivosEmpresa;
 use App\Core\Empresas\Aplicacion\ContextoEmpresa;
@@ -12,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -21,11 +26,16 @@ final class ExportarOrganizacion implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public readonly int $empresaId, public readonly int $usuarioId, public readonly string $exportacionId) {}
+    public readonly string $correlacion;
 
-    public function handle(ContextoEmpresa $contexto, ArchivosEmpresa $archivos): void
+    public function __construct(public readonly int $empresaId, public readonly int $usuarioId, public readonly string $exportacionId, ?string $correlacion = null)
     {
-        DB::transaction(function () use ($contexto, $archivos) {
+        $this->correlacion = $correlacion ?? (string) Str::uuid();
+    }
+
+    public function handle(ContextoEmpresa $contexto, ArchivosEmpresa $archivos, RegistroAuditoria $auditoria): void
+    {
+        DB::transaction(function () use ($contexto, $archivos, $auditoria) {
             $empresa = Empresa::query()->lockForUpdate()->find($this->empresaId);
             $exportacion = $empresa?->exportaciones()->where('user_id', $this->usuarioId)->find($this->exportacionId);
             if (! $exportacion || $exportacion->estado !== 'pendiente') {
@@ -36,6 +46,7 @@ final class ExportarOrganizacion implements ShouldQueue
             $membresia = $usuario ? $contexto->membresia($usuario, $this->empresaId) : null;
             if (! $membresia) {
                 $exportacion->update(['estado' => 'rechazada']);
+                $this->auditar($auditoria, 'rechazada', ResultadoAuditoria::Denegado);
 
                 return;
             }
@@ -59,6 +70,8 @@ final class ExportarOrganizacion implements ShouldQueue
                 }
 
                 $exportacion->update(['estado' => 'lista', 'alcance_datos' => $alcance->firmaExportacion()]);
+                $departamento = $membresia->cargo?->departamento;
+                $this->auditar($auditoria, 'lista', ResultadoAuditoria::Exito, $departamento?->planta?->sede_id, $departamento?->id);
             } finally {
                 fclose($flujo);
             }
@@ -67,8 +80,21 @@ final class ExportarOrganizacion implements ShouldQueue
 
     public function failed(?Throwable $error): void
     {
-        ExportacionEmpresa::query()->where('empresa_id', $this->empresaId)->where('user_id', $this->usuarioId)
-            ->whereKey($this->exportacionId)->where('estado', 'pendiente')->update(['estado' => 'fallida']);
+        DB::transaction(function () {
+            Empresa::query()->lockForUpdate()->find($this->empresaId);
+            $total = ExportacionEmpresa::query()->where('empresa_id', $this->empresaId)->where('user_id', $this->usuarioId)
+                ->whereKey($this->exportacionId)->where('estado', 'pendiente')->update(['estado' => 'fallida']);
+            if ($total) {
+                $this->auditar(app(RegistroAuditoria::class), 'fallida', ResultadoAuditoria::Error);
+            }
+        });
+    }
+
+    private function auditar(RegistroAuditoria $auditoria, string $estado, ResultadoAuditoria $resultado, ?int $sede = null, ?int $departamento = null): void
+    {
+        $ambito = new ContextoAuditoria($this->empresaId, $this->usuarioId, $sede, $departamento, $this->correlacion ?? (string) Str::uuid(), 'cola');
+        $auditoria->registrar($ambito, 'organizacion', AccionAuditoria::Exportacion, 'exportacion',
+            $this->exportacionId, 'procesamiento', ['estado' => 'pendiente'], ['estado' => $estado], $resultado);
     }
 
     private function celda(string $valor): string

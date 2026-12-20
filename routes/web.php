@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Auditoria\AuditoriaController;
 use App\Core\Dashboard\DashboardController;
 use App\Core\Empresas\Http\EmpresaController;
 use App\Core\Empresas\Http\ExigirEmpresaActiva;
@@ -44,6 +45,12 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
     Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
     Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
     Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::prefix('auditoria')->name('auditoria.')->middleware('throttle:auditoria-consulta')->group(function () {
+            Route::get('/', [AuditoriaController::class, 'index'])->name('index');
+            Route::get('/exportar', [AuditoriaController::class, 'exportar'])->middleware('throttle:auditoria-exportar')->name('exportar');
+            Route::get('/integridad', [AuditoriaController::class, 'integridad'])->middleware('throttle:auditoria-integridad')->name('integridad');
+            Route::patch('/retencion', [AuditoriaController::class, 'retencion'])->name('retencion');
+        });
         Route::get('/', [EmpresaController::class, 'organizacion'])->name('organizacion');
         Route::post('/catalogos/{catalogo}', [EmpresaController::class, 'catalogo'])->name('catalogo.crear');
         Route::put('/catalogos/{catalogo}/{registro}', [EmpresaController::class, 'catalogo'])->whereNumber('registro')->name('catalogo.editar');

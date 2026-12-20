@@ -20,6 +20,11 @@ final class EmpresaPolicy
         return $this->contexto->membresia($usuario, $empresa->id) !== null;
     }
 
+    public function auditar(User $usuario, Empresa $empresa): bool
+    {
+        return $this->administrar($usuario, $empresa);
+    }
+
     public function administrar(User $usuario, Empresa $empresa): bool
     {
         return $this->contexto->membresia($usuario, $empresa->id)?->rol === 'administrador';

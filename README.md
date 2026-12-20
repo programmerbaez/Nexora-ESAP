@@ -111,6 +111,21 @@ Desde **Empresas → Membresías empresariales** asigna un cargo para delimitar 
 
 `npm run test:dashboard` verifica la navegación, la búsqueda, las bandejas, el guardado de preferencias y el teclado en móvil. Usa una cuenta verificada con membresía de administración en la empresa ficticia y las mismas variables de navegador que `test:cuenta`.
 
+## Auditoría empresarial
+
+Abre **Auditoría** desde el dashboard o la organización con una membresía de administración activa. Filtra por usuario, fecha, departamento, recurso o acción. Selecciona el recurso en la tabla para navegar su historial por identificador. El CSV exporta hasta 10.000 eventos con los filtros aplicados. La vista interpreta las fechas en la zona horaria de la empresa y el CSV incluye horas UTC.
+
+La política inicial conserva eventos durante 365 días. Configura el valor global mediante `AUDITORIA_RETENCION_DIAS` o cambia la política de una empresa en el panel (30 a 3650 días). Para verificar una empresa o aplicar su política desde una consola autorizada:
+
+```sh
+php artisan nexora:auditoria ID_EMPRESA
+php artisan nexora:auditoria ID_EMPRESA --aplicar-retencion
+```
+
+Cada ejecución de retención retira hasta 1.000 eventos vencidos del comienzo de la cadena. Guarda una `AUDITORIA_CLAVE` estable fuera del repositorio para separar las firmas de auditoría de `APP_KEY`. Configúrala antes del primer evento de producción y conserva el mismo valor al actualizar o restaurar. El entorno local utiliza `APP_KEY` cuando falta una clave específica. En Compose, configura las variables de auditoría en `.env.compose`.
+
+`npm run test:auditoria` prueba los filtros, el CSV, la integridad y la política de retención en un entorno descartable. Usa las mismas variables de navegador y cuenta que la prueba del dashboard ficticio.
+
 ## Sistema de diseño
 
 Con `APP_ENV=local`, abre [la demostración de componentes](http://127.0.0.1:8000/desarrollo/componentes) desde el enlace **Sistema de diseño**. Allí puedes probar los temas, la navegación, los formularios, los estados, las notificaciones y la tabla interactiva.

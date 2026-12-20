@@ -62,6 +62,15 @@
 - [x] Verificar 40 pruebas y 570 aserciones con Pest, TypeScript, Pint y Vite. Aplicar y revertir la migración en SQLite y PostgreSQL 17.12.
 - [x] Probar en Brave la navegación, la búsqueda, las bandejas, la persistencia de preferencias y la accesibilidad básica en escritorio y móvil.
 
+## Etapa 1.3. Auditoría empresarial
+
+- [x] Incorporar el servicio transversal con contexto por empresa, correlación, resultados y minimización de datos por entidad.
+- [x] Auditar las operaciones existentes de organización, permisos, accesos y exportación. Mantener cambios críticos y eventos en una transacción.
+- [x] Proteger los eventos mediante restricciones SQL, firmas encadenadas y puntos de control para la retención.
+- [x] Implementar historial por identificador, filtros, CSV autorizado, verificación de integridad y plazos por empresa.
+- [x] Verificar 49 pruebas y 650 aserciones, TypeScript, Pint y Vite. Aplicar y revertir la migración en SQLite y PostgreSQL 17.12 y comprobar la retención y la inmutabilidad.
+- [x] Probar en Brave los filtros, el detalle, el CSV, la verificación y el ajuste de retención en escritorio y móvil.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.

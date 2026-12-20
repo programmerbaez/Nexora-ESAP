@@ -24,7 +24,7 @@ PostgreSQL es el motor de producción. SQLite cubre desarrollo, demostración y 
 
 El futuro aislamiento usará un esquema compartido con `empresa_id` obligatorio para datos empresariales. El servidor resolverá la empresa activa a partir de una membresía autenticada y verificada. Las operaciones sobre datos empresariales exigirán ese contexto y rechazarán el acceso si falta. Las claves de caché, rutas de archivos y cargas de trabajos de cola incluirán la empresa. Las restricciones de unicidad y las referencias entre registros deberán respetar el mismo límite. Antes de habilitar datos empresariales, agrega pruebas de acceso entre dos empresas vía HTTP, persistencia, colas y archivos según aplique.
 
-Actualmente la base contiene únicamente tablas de infraestructura. La autenticación, las empresas y el control de acceso se incorporarán en la siguiente etapa. `/up` mide la disponibilidad del proceso HTTP. La portada usa una sesión y sirve para comprobar el arranque con la base configurada.
+La base contiene tablas de infraestructura y de identidad. Las empresas, membresías y políticas empresariales se incorporarán antes de almacenar datos de negocio. `/up` mide la disponibilidad del proceso HTTP. La portada usa una sesión y sirve para comprobar el arranque con la base configurada.
 
 ## Instalación y procesos
 
@@ -46,4 +46,10 @@ Laravel sirve la demostración solo con `APP_ENV=local`. Los datos de ejemplo vi
 
 `config/portal.php` concentra los contenidos, las rutas informativas, el orden de las secciones, los estados, la versión y los datos ficticios. Las rutas públicas entregan páginas Inertia. El controlador del portal aporta los metadatos a Blade para el HTML inicial y a React para actualizarlos al navegar. La portada precarga la variante de imagen que corresponde al ancho y la densidad del dispositivo.
 
-La raíz es pública incluso con una sesión activa. La ruta `/dashboard` exige el guard de Laravel y muestra una vista ilustrativa sin consultar información empresarial. El acceso con credenciales corresponde a la etapa de identidad. `/iniciar-sesion` informa de su estado y queda fuera de la indexación junto con el dashboard.
+La raíz es pública incluso con una sesión activa. La ruta `/dashboard` exige el guard de Laravel y un correo verificado. El dashboard muestra una vista ilustrativa. `/iniciar-sesion` se sirve desde Fortify.
+
+## Identidad y sesiones
+
+Laravel Fortify gestiona las operaciones de autenticación, las firmas de verificación, el restablecimiento y los códigos TOTP. Inertia renderiza las pantallas en `resources/js/pages/cuenta/`. El registro público queda desactivado en la configuración de Fortify. La Política `UserPolicy` autoriza los cambios de la cuenta titular y restringe las invitaciones a administradores verificados.
+
+Las rutas privadas combinan la sesión web, la comprobación del hash de contraseña en sesión y el correo verificado. La administración de sesiones, el segundo factor y las invitaciones requieren confirmación reciente de contraseña. La lista de sesiones se limita a la cuenta y utiliza identificadores derivados para operar sobre sesiones de base de datos. Los archivos de perfil usan el disco privado y se consultan por medio del controlador autorizado.

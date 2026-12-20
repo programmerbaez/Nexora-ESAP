@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-10 · Autenticación central
+
+- Integrado Laravel Fortify para ingreso, salida, verificación de correo, recuperación de contraseña y autenticación de dos factores.
+- Añadidos el asistente del primer administrador y las invitaciones controladas. El registro público permanece desactivado.
+- Incorporados perfil, fotografía privada, preferencias y revocación de sesiones. El portal principal permanece público.
+
 ## 2026-12-10 · Portal público institucional
 
 - Implementado el portal de inicio, el catálogo, las industrias, la integración, las preguntas frecuentes y la demostración identificada con datos ficticios.

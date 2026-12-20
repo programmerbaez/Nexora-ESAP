@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Auth\GenericUser;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
@@ -41,15 +42,15 @@ it('informa del estado del inicio de sesión y protege el dashboard para visitan
     $this->get('/dashboard')->assertRedirect(route('login'));
     $this->withoutVite()->get(route('login'))
         ->assertOk()
-        ->assertSee('noindex, nofollow')
         ->assertInertia(fn (AssertableInertia $pagina) => $pagina
-            ->component('informacion')
-            ->where('pagina', 'acceso')
-            ->where('portal.paginas.acceso.pendiente', true));
+            ->component('cuenta/acceso')
+            ->where('flujo', 'ingreso'));
 });
 
 it('mantiene el portal como inicio y permite abrir el dashboard desde una sesión autenticada', function () {
-    $this->actingAs(new GenericUser(['id' => 1]))->withoutVite();
+    $usuario = User::create(['name' => 'Cuenta de prueba', 'email' => 'portal@nexora.test', 'password' => Str::random(32)]);
+    $usuario->markEmailAsVerified();
+    $this->actingAs($usuario)->withoutVite();
 
     $this->get('/')->assertOk()
         ->assertInertia(fn (AssertableInertia $pagina) => $pagina->component('inicio')->where('autenticado', true));

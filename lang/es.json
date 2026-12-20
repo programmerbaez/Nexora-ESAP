@@ -1,0 +1,16 @@
+{
+    "Verify Email Address": "Verificar correo electrónico",
+    "Please click the button below to verify your email address.": "Usa el siguiente botón para verificar tu correo electrónico.",
+    "If you did not create an account, no further action is required.": "Si no reconoces esta cuenta, puedes ignorar este mensaje.",
+    "Reset Password Notification": "Configura tu contraseña de Nexora ERP",
+    "You are receiving this email because we received a password reset request for your account.": "Este enlace te permite activar tu cuenta invitada o recuperar el acceso a Nexora ERP.",
+    "Reset Password": "Configurar contraseña",
+    "This password reset link will expire in :count minutes.": "El enlace vence en :count minutos.",
+    "If you did not request a password reset, no further action is required.": "Si no reconoces la solicitud o la invitación, puedes ignorar este mensaje.",
+    "Hello!": "Hola",
+    "Regards,": "Saludos",
+    "Too Many Attempts.": "Demasiados intentos. Inténtalo más tarde.",
+    "The provided two factor authentication code was invalid.": "El código de autenticación es incorrecto.",
+    "The provided two factor recovery code was invalid.": "El código de recuperación es incorrecto.",
+    "The provided password was incorrect.": "La contraseña es incorrecta."
+}

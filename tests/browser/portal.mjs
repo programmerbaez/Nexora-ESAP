@@ -65,10 +65,11 @@ try {
     }
     await porRol('link', 'Iniciar sesión').click();
     await porRol('heading', 'Iniciar sesión').waitFor();
-    await pagina.getByText('En desarrollo', { exact: true }).waitFor();
-    assert.equal(await pagina.getByRole('textbox').count(), 0);
+    await porRol('textbox', 'Correo electrónico').waitFor();
+    await porRol('link', '¿Olvidaste tu contraseña?').waitFor();
     await pagina.goto(new URL('/dashboard', base).href);
     await pagina.waitForURL(url => url.pathname === '/iniciar-sesion');
+    await pagina.locator('meta[name=robots]').waitFor({ state: 'attached' });
     const seo = await pagina.locator('meta[name=robots]').getAttribute('content');
     assert.match(seo, /noindex/);
 

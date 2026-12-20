@@ -47,6 +47,7 @@ function Navegacion({ compacto = false, lateral = false, alNavegar }: {
 }
 
 export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNode }) {
+    const { usuarioCuenta } = usePage<{ usuarioCuenta?: { verificado: boolean } | null }>().props;
     const [compacto, cambiarCompacto] = useState(false);
     const [movil, cambiarMovil] = useState(false);
     const IconoPanel = compacto ? PanelLeftOpen : PanelLeftClose;
@@ -82,7 +83,10 @@ export function Entorno({ ruta, children }: { ruta: Migaja[]; children: ReactNod
                         </Button>
                         <Breadcrumbs ruta={ruta} />
                     </div>
-                    <SelectorTema />
+                    <div className="flex flex-wrap items-center gap-2">
+                        {usuarioCuenta?.verificado && <Link href="/cuenta" className="inline-flex min-h-10 items-center rounded-control px-2 text-sm font-semibold hover:bg-muted">Mi cuenta</Link>}
+                        <SelectorTema />
+                    </div>
                 </div>
             </header>
             <main id="contenido" tabIndex={-1} className="mx-auto max-w-[94rem] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

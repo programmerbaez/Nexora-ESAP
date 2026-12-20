@@ -24,7 +24,7 @@ return [
         ]],
         'privacidad' => ['ruta' => '/privacidad', 'titulo' => 'Política de privacidad', 'descripcion' => 'Información sobre los datos técnicos que usa el portal público de Nexora ERP.', 'bloques' => [
             ['titulo' => 'Sesiones y preferencias', 'texto' => 'El portal utiliza una cookie para mantener la sesión técnica. Tu elección de tema se guarda en el navegador y puedes restablecerla borrando los datos de este sitio.'],
-            ['titulo' => 'Datos del portal', 'texto' => 'La demostración usa datos ficticios. El portal público carece de formularios de captura y de rastreadores publicitarios integrados. La infraestructura del despliegue puede conservar registros técnicos de acceso.'],
+            ['titulo' => 'Datos del portal', 'texto' => 'La demostración usa datos ficticios. La portada y la demostración carecen de formularios de captura y de rastreadores publicitarios integrados. Las cuentas usan el nombre y correo para el acceso y guardan las preferencias y la fotografía que la persona decida agregar. La infraestructura del despliegue puede conservar registros técnicos de acceso.'],
             ['titulo' => 'Responsable del despliegue', 'texto' => 'Para consultas sobre privacidad y registros técnicos, comunícate por los canales oficiales de la entidad que administra esta instalación.'],
         ]],
         'terminos' => ['ruta' => '/terminos-de-uso', 'titulo' => 'Términos de uso', 'descripcion' => 'Condiciones de consulta del portal institucional y de su demostración.', 'bloques' => [
@@ -32,9 +32,7 @@ return [
             ['titulo' => 'Datos de demostración', 'texto' => 'Usa los ejemplos únicamente con fines ilustrativos. Evita introducir información personal, confidencial o de empresas en un entorno de demostración.'],
             ['titulo' => 'Operación del servicio', 'texto' => 'Las condiciones aplicables a una instalación empresarial deben definirse con la entidad que administra ese despliegue antes de operar con información real.'],
         ]],
-        'acceso' => ['ruta' => '/iniciar-sesion', 'titulo' => 'Iniciar sesión', 'descripcion' => 'El inicio de sesión con credenciales está en desarrollo.', 'pendiente' => true, 'noindex' => true, 'enlaces' => [
-            ['etiqueta' => 'Ver dashboard ilustrativo', 'pagina' => 'inicio', 'fragmento' => 'plataforma'],
-        ]],
+        'acceso' => ['ruta' => '/iniciar-sesion', 'titulo' => 'Iniciar sesión', 'descripcion' => 'Ingresa con tu cuenta de Nexora ERP.', 'noindex' => true],
         'dashboard' => ['ruta' => '/dashboard', 'titulo' => 'Dashboard', 'descripcion' => 'Tu sesión permite acceder al espacio de trabajo. Las operaciones empresariales están en desarrollo.', 'noindex' => true],
     ],
     'hero' => [
@@ -101,7 +99,7 @@ return [
         ]],
         'preguntas' => ['id' => 'preguntas', 'titulo' => 'Preguntas frecuentes', 'elementos' => [
             ['titulo' => '¿Qué puedo usar en esta etapa?', 'texto' => 'Puedes navegar por el portal, consultar la documentación y explorar la vista previa del dashboard. Los módulos y servicios empresariales están en desarrollo.'],
-            ['titulo' => '¿Necesito iniciar sesión para conocer la plataforma?', 'texto' => 'El portal y la vista previa son públicos. El dashboard del espacio de trabajo requiere una sesión autenticada. El ingreso con credenciales está en desarrollo.'],
+            ['titulo' => '¿Necesito iniciar sesión para conocer la plataforma?', 'texto' => 'El portal y la vista previa son públicos. El dashboard del espacio de trabajo requiere una sesión autenticada. Para obtener una cuenta, solicita una invitación al administrador autorizado.'],
             ['titulo' => '¿La demostración usa información de empresas reales?', 'texto' => 'La vista previa contiene únicamente datos ficticios y sirve para ilustrar la distribución del dashboard.'],
             ['titulo' => '¿Dónde encuentro la documentación de instalación?', 'texto' => 'Consulta la página Documentación para el arranque y el README incluido en la copia de código fuente para los requisitos completos.'],
         ]],

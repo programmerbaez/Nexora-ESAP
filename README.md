@@ -36,7 +36,7 @@ En Windows, desde PowerShell en la carpeta extraída:
 
 Abre [Nexora ERP](http://127.0.0.1:8000). Si el puerto está ocupado, agrega `--port 8010` a `start` y a `doctor`. El servidor escucha en la interfaz local. El proceso HTTP y el trabajador de cola SQLite siguen activos al cerrar la terminal. Ejecuta `stop` antes de instalar de nuevo o cambiar de puerto. El registro del supervisor está en `storage/logs/nexora-servicios.log`.
 
-El instalador copia `.env.example` cuando falta `.env` y genera una clave cuando `APP_KEY` está vacía o ausente. Crea `database/database.sqlite` si hace falta, aplica las migraciones pendientes y ejecuta el seeder de demostración, actualmente sin datos empresariales. Si configuraste otro archivo SQLite, debes crearlo y migrarlo de forma explícita. Los scripts respetan la clave y los datos existentes. La demostración usa almacenamiento local y SQLite para la cola, la caché y las sesiones.
+El instalador interactivo ofrece crear el primer administrador después de preparar la aplicación. El instalador copia `.env.example` cuando falta `.env` y genera una clave cuando `APP_KEY` está vacía o ausente. Crea `database/database.sqlite` si hace falta, aplica las migraciones pendientes y ejecuta el seeder de demostración, actualmente sin datos empresariales. Si configuraste otro archivo SQLite, debes crearlo y migrarlo de forma explícita. Los scripts respetan la clave y los datos existentes. La demostración usa almacenamiento local y SQLite para la cola, la caché y las sesiones.
 
 `doctor` comprueba versiones, extensiones, archivos de bloqueo, dependencias, clave, configuración efectiva de Laravel, permisos, conexión SQLite, esquema, migraciones y compilación frontend. Con Nexora detenido comprueba el puerto. Con Nexora iniciado también comprueba `/` y `/up`. Si un cierre abrupto interrumpe una operación y deja `storage/framework/nexora-operacion`, comprueba que la operación haya terminado antes de retirar el directorio vacío y reintentar.
 
@@ -65,9 +65,27 @@ Instala las dependencias PHP con `composer install --no-dev --optimize-autoloade
 
 La ruta `/` sirve la portada pública. Edita los textos, las secciones y los estados del catálogo en [config/portal.php](config/portal.php). La versión del pie se puede configurar mediante `NEXORA_VERSION`. Configura `APP_URL` con la dirección pública de la instalación para que coincidan los metadatos canónicos y de redes sociales.
 
-Las rutas informativas incluyen `/soluciones`, `/modulos`, `/industrias`, `/acerca-de`, `/documentacion`, `/privacidad` y `/terminos-de-uso`. La demostración del dashboard contiene datos ficticios. `/dashboard` solo acepta sesiones autenticadas y el inicio con credenciales sigue en desarrollo. El responsable del despliegue puede ajustar la información de privacidad y términos a su instalación. Consulta [la procedencia de la imagen](docs/RECURSOS-PORTAL.md).
+Las rutas informativas incluyen `/soluciones`, `/modulos`, `/industrias`, `/acerca-de`, `/documentacion`, `/privacidad` y `/terminos-de-uso`. La demostración del dashboard contiene datos ficticios. `/dashboard` exige una sesión autenticada y correo verificado. El responsable del despliegue puede ajustar la información de privacidad y términos a su instalación. Consulta [la procedencia de la imagen](docs/RECURSOS-PORTAL.md).
 
 Usa `npm run test:portal` con Nexora en ejecución para comprobar la navegación y la accesibilidad básica del portal en Chromium. La prueba usa las mismas variables y el mismo navegador instalado que la prueba del sistema de diseño.
+
+## Cuentas y autenticación
+
+La portada permanece pública. Las cuentas se crean desde **Mi cuenta → Seguridad y sesiones** por un administrador con correo verificado y confirmación reciente de contraseña. El invitado recibe un enlace de un solo uso para definir su contraseña. Luego inicia sesión y verifica su correo. El administrador de esta etapa gestiona invitaciones de la instalación, mientras que las membresías por empresa siguen pendientes.
+
+Si el instalador se ejecutó en modo no interactivo, se omitió el asistente o el despliegue usa Compose, crea el primer administrador después de las migraciones:
+
+```sh
+php artisan nexora:administrador
+```
+
+Con Docker Compose, ejecuta `docker compose --env-file .env.compose exec web php artisan nexora:administrador` después de iniciar los servicios. El asistente solicita nombre, correo y contraseña oculta. La contraseña debe tener al menos 12 caracteres y hasta 72 bytes. El comando conserva un administrador existente.
+
+Configura el transporte de correo antes de invitar usuarios o recuperar contraseñas. Usa `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT` y el remitente autorizado mediante `MAIL_FROM_ADDRESS`. Configura el esquema y las credenciales que requiera el proveedor fuera del repositorio. En Compose configura esas variables en el archivo privado `.env.compose`. El transporte `log` es para desarrollo local y registra enlaces de acceso temporales. Mantén privados los registros. En producción usa HTTPS, `APP_URL` con la URL HTTPS y `SESSION_SECURE_COOKIE=true`.
+
+Para gestionar y revocar sesiones, conserva `SESSION_DRIVER=database`. Cambiar la contraseña revoca las otras sesiones. Los códigos de recuperación del segundo factor se muestran en Seguridad y se deben conservar fuera del dispositivo principal. La fotografía de perfil se almacena en el disco privado de la instalación y se entrega solo a la cuenta titular.
+
+`npm run test:cuenta` prueba el acceso en Chromium con una cuenta verificada de un entorno descartable. Configura `NEXORA_PRUEBAS_CORREO` y `NEXORA_PRUEBAS_CLAVE` fuera del repositorio. La prueba abre dos sesiones, configura y desactiva el segundo factor y revoca una sesión. Usa las mismas variables de navegador y URL que la prueba del portal.
 
 ## Sistema de diseño
 

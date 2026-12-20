@@ -260,6 +260,7 @@ async function principal() {
             ejecutar('php', ['scripts/entorno.php', 'install']);
             ejecutar('npm', ['ci', '--include=dev', '--include=optional']);
             ejecutar('npm', ['run', 'build']);
+            ejecutar('php', ['artisan', 'nexora:administrador', '--instalacion', ...(process.stdin.isTTY ? [] : ['--no-interaction'])]);
             console.log('Instalación completa. Ejecuta start para abrir Nexora ERP.');
             return;
         }

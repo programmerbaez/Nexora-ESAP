@@ -36,8 +36,17 @@
 - [x] Verificar Composer, Pint, TypeScript, Vite y Pest (18 pruebas y 218 aserciones).
 - [x] Probar la navegación, el foco, los temas y la adaptación entre 320 y 1440 px en Brave sobre macOS Intel. Axe no detectó infracciones en las vistas comprobadas. También se verificó la demostración del sistema de diseño.
 
+## Etapa 1. Autenticación central
+
+- [x] Incorporar Fortify, verificación de correo, recuperación, segundo factor y límites de intentos.
+- [x] Proteger cuenta y dashboard. Incorporar el primer administrador desde el instalador e invitaciones solo para administradores autorizados.
+- [x] Implementar perfil, fotografía privada, preferencias, tema y revocación de sesiones.
+- [x] Verificar 27 pruebas y 312 aserciones con Pest. En Brave se comprobó el ingreso, el perfil, la configuración TOTP con QR y clave manual, el cierre de sesión y la revocación real entre dos sesiones. Pasaron además las regresiones del portal y del sistema de diseño.
+- [x] Aplicar las migraciones en SQLite y PostgreSQL 17.12. En PostgreSQL se verificaron también la creación de una cuenta y su token de recuperación.
+- [ ] Verificar la entrega real de invitaciones, recuperación y verificación con un proveedor SMTP de producción. Las pruebas automatizadas validaron las notificaciones sin usar un proveedor externo.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.
-- [ ] Implementar identidad, membresías, políticas y aislamiento por empresa antes de persistir datos empresariales.
+- [ ] Implementar membresías, políticas y aislamiento por empresa antes de persistir datos empresariales.
 - [ ] Definir e implementar el alcance funcional de cada módulo según la [hoja de ruta](../ROADMAP.md).

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 2026-12-10 · Núcleo multiempresa
+
+- Añadidas empresas, sedes, plantas, departamentos, centros de costos, cargos y membresías con restricciones entre empresas.
+- Incorporados el selector de contexto, el asistente de alta empresarial, las políticas de acceso, el logotipo privado y las exportaciones en cola.
+- Agregada una empresa ficticia mediante seeders locales independientes y pruebas de aislamiento en HTTP, base de datos, archivos y cola.
+
 ## 2026-12-10 · Autenticación central
 
 - Integrado Laravel Fortify para ingreso, salida, verificación de correo, recuperación de contraseña y autenticación de dos factores.

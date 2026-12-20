@@ -1,5 +1,7 @@
 <?php
 
+use App\Core\Empresas\Http\EmpresaController;
+use App\Core\Empresas\Http\ExigirEmpresaActiva;
 use App\Core\Presentation\Http\Controllers\CuentaController;
 use App\Core\Presentation\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,24 @@ Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->pref
         Route::get('/seguridad', [CuentaController::class, 'seguridad'])->name('cuenta.seguridad');
         Route::delete('/sesiones/{clave}', [CuentaController::class, 'revocar'])->where('clave', '[a-f0-9]{64}')->name('cuenta.revocar');
         Route::post('/invitaciones', [CuentaController::class, 'invitar'])->middleware('throttle:10,1')->name('cuenta.invitar');
+    });
+});
+
+Route::middleware(['auth', 'auth.session', 'verified', 'inertia.encrypt'])->prefix('empresas')->name('empresas.')->group(function () {
+    Route::get('/', [EmpresaController::class, 'indice'])->name('indice');
+    Route::post('/contexto', [EmpresaController::class, 'seleccionar'])->name('contexto');
+    Route::get('/incorporar', [EmpresaController::class, 'asistente'])->name('asistente');
+    Route::post('/incorporar', [EmpresaController::class, 'incorporar'])->name('incorporar');
+    Route::prefix('{empresa}')->where(['empresa' => '[0-9]+'])->middleware(ExigirEmpresaActiva::class)->group(function () {
+        Route::get('/', [EmpresaController::class, 'organizacion'])->name('organizacion');
+        Route::post('/catalogos/{catalogo}', [EmpresaController::class, 'catalogo'])->name('catalogo.crear');
+        Route::put('/catalogos/{catalogo}/{registro}', [EmpresaController::class, 'catalogo'])->whereNumber('registro')->name('catalogo.editar');
+        Route::post('/membresias', [EmpresaController::class, 'asignar'])->name('membresias.asignar');
+        Route::delete('/membresias/{membresia}', [EmpresaController::class, 'revocar'])->whereNumber('membresia')->name('membresias.revocar');
+        Route::post('/logo', [EmpresaController::class, 'guardarLogo'])->name('logo.guardar');
+        Route::get('/logo', [EmpresaController::class, 'logo'])->name('logo');
+        Route::post('/exportaciones', [EmpresaController::class, 'exportar'])->middleware('throttle:10,1')->name('exportar');
+        Route::get('/exportaciones/{exportacion}', [EmpresaController::class, 'descargar'])->whereUuid('exportacion')->name('descargar');
     });
 });
 

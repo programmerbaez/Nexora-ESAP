@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Presentation\Console\CrearAdministrador;
+use App\Core\Presentation\Console\EmpresaDemo;
 use App\Core\Presentation\Http\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -12,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
     )
-    ->withCommands([CrearAdministrador::class])
+    ->withCommands([CrearAdministrador::class, EmpresaDemo::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['inertia.encrypt' => EncryptHistoryMiddleware::class]);
         $middleware->redirectUsersTo('/dashboard');

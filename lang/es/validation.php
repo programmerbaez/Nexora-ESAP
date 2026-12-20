@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'array' => 'El campo :attribute debe ser una lista o un grupo de datos válido.',
+    'between' => ['numeric' => 'El campo :attribute debe estar entre :min y :max.'],
+    'distinct' => 'El campo :attribute contiene un valor repetido.',
+    'exists' => 'La referencia seleccionada para :attribute no está disponible.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'present' => 'Incluye el campo :attribute.',
+    'regex' => 'El formato de :attribute no es válido.',
+    'timezone' => 'Indica una zona horaria IANA válida.',
     'required' => 'Completa el campo :attribute.',
     'string' => 'El campo :attribute debe ser texto.',
     'current_password' => 'La contraseña actual es incorrecta.',
@@ -11,7 +19,7 @@ return [
     'image' => 'Selecciona una imagen válida.',
     'mimes' => 'Selecciona una imagen JPEG, PNG o WebP.',
     'dimensions' => 'La imagen debe medir como máximo 2048 × 2048 píxeles.',
-    'max' => ['file' => 'El archivo supera el tamaño permitido.', 'string' => 'El campo :attribute admite como máximo :max caracteres.'],
+    'max' => ['array' => 'El campo :attribute admite hasta :max elementos.', 'file' => 'El archivo supera el tamaño permitido.', 'string' => 'El campo :attribute admite como máximo :max caracteres.'],
     'min' => ['string' => 'El campo :attribute requiere al menos :min caracteres.'],
     'attributes' => ['name' => 'nombre', 'email' => 'correo', 'password' => 'contraseña', 'current_password' => 'contraseña actual', 'code' => 'código'],
 ];

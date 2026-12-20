@@ -13,4 +13,4 @@ Comunica el hallazgo por el canal privado del equipo responsable del repositorio
 
 ## Datos de empresa
 
-La primera etapa funcional debe verificar el aislamiento antes de almacenar datos empresariales. Valida la membresía y los permisos en el servidor, aplica el contexto de empresa en todas las operaciones y prueba solicitudes cruzadas. Consulta los límites en [ARCHITECTURE.md](ARCHITECTURE.md).
+El núcleo valida la membresía y el contexto activo en cada ruta empresarial. Las consultas y relaciones usan la empresa autorizada. Los archivos privados y las tareas en cola se vinculan a la empresa. Las exportaciones vuelven a verificar la membresía antes de generarse y solo se entregan al solicitante autorizado. Consulta los límites en [ARCHITECTURE.md](ARCHITECTURE.md).

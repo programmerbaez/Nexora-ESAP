@@ -56,7 +56,7 @@ return [
             ['icono' => 'modulos', 'titulo' => 'Módulos empresariales', 'texto' => 'Áreas de trabajo conectadas.'],
             ['icono' => 'plataforma', 'titulo' => 'Plataforma centralizada', 'texto' => 'Información compartida entre equipos.'],
             ['icono' => 'trazabilidad', 'titulo' => 'Trazabilidad', 'texto' => 'Seguimiento previsto de insumos y lotes.'],
-            ['icono' => 'empresa', 'titulo' => 'Gestión multiempresa', 'texto' => 'Contexto y acceso por empresa.'],
+            ['icono' => 'empresa', 'titulo' => 'Gestión multiempresa', 'texto' => 'Contexto y acceso por membresía de empresa.', 'disponible' => true],
         ]],
         'modulos' => ['id' => 'modulos', 'titulo' => 'Módulos empresariales', 'descripcion' => 'Cada módulo define un área de trabajo prevista para la plataforma.', 'elementos' => [
             ['icono' => 'empresa', 'titulo' => 'Administración', 'texto' => 'Empresas, usuarios, roles y permisos.'],
@@ -94,7 +94,7 @@ return [
         ]],
         'seguridad' => ['id' => 'seguridad', 'titulo' => 'Seguridad, privacidad y trazabilidad', 'descripcion' => 'Medidas presentes en el portal y controles previstos para el uso empresarial.', 'elementos' => [
             ['icono' => 'sst', 'titulo' => 'Protección de sesiones', 'texto' => 'El servidor verifica la sesión antes de mostrar el dashboard protegido. El despliegue de producción debe usar HTTPS.', 'disponible' => true],
-            ['icono' => 'empresa', 'titulo' => 'Separación de empresas', 'texto' => 'Se prevé verificar membresías y permisos antes de operar con datos de una empresa.'],
+            ['icono' => 'empresa', 'titulo' => 'Separación de empresas', 'texto' => 'El núcleo verifica las membresías y delimita la organización, sus archivos y exportaciones por empresa.', 'disponible' => true],
             ['icono' => 'auditoria', 'titulo' => 'Historial de actividad', 'texto' => 'Se prevé registrar cambios y vincular acciones con los procesos empresariales.'],
         ]],
         'preguntas' => ['id' => 'preguntas', 'titulo' => 'Preguntas frecuentes', 'elementos' => [

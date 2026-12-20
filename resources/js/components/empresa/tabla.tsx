@@ -20,7 +20,7 @@ export function Tabla<Fila>({ titulo, columnas, filas, clave, vacio }: {
     clave: (fila: Fila) => string;
     vacio?: ReactNode;
 }) {
-    return <div className="min-w-0 overflow-x-auto focus-visible:outline-offset-[-3px]" role="region" aria-label={`Desplazar tabla: ${titulo}`} tabIndex={0}>
+    return <div className="relative min-w-0 overflow-x-auto focus-visible:outline-offset-[-3px]" role="region" aria-label={`Desplazar tabla: ${titulo}`} tabIndex={0}>
         <table className="w-full text-left text-sm">
             <caption className="sr-only">{titulo}</caption>
             <thead className="border-y bg-muted text-muted-foreground">

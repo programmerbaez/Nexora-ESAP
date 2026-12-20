@@ -45,8 +45,17 @@
 - [x] Aplicar las migraciones en SQLite y PostgreSQL 17.12. En PostgreSQL se verificaron también la creación de una cuenta y su token de recuperación.
 - [ ] Verificar la entrega real de invitaciones, recuperación y verificación con un proveedor SMTP de producción. Las pruebas automatizadas validaron las notificaciones sin usar un proveedor externo.
 
+## Etapa 1.1. Núcleo multiempresa
+
+- [x] Incorporar empresas, membresías y catálogos organizativos con restricciones compuestas y claves por empresa.
+- [x] Implementar selector de contexto, asistente de seis pasos y administración empresarial.
+- [x] Delimitar los archivos y los CSV por empresa y verificar la membresía al procesar exportaciones en cola.
+- [x] Verificar el aislamiento en HTTP, base de datos, archivos y trabajos con Pest.
+- [x] Validar la migración, la carga idempotente de los seeders ficticios y las referencias cruzadas en PostgreSQL 17.12.
+- [x] Completar 34 pruebas y 407 aserciones con Pest, verificar la compilación y recorrer en Brave el asistente, el cambio de empresa, el logotipo, una exportación real en cola y la vista de 320 px.
+
 ## Etapas pendientes
 
 - [ ] Configurar verificación continua en Windows, macOS y Linux.
-- [ ] Implementar membresías, políticas y aislamiento por empresa antes de persistir datos empresariales.
+- [ ] Aplicar el contexto y ampliar las pruebas de aislamiento conforme se incorporen los módulos operativos.
 - [ ] Definir e implementar el alcance funcional de cada módulo según la [hoja de ruta](../ROADMAP.md).

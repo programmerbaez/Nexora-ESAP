@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Blocks, ChevronRight, House, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { Blocks, Building2, ChevronRight, House, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Ventana } from '@/components/ui/dialog';
@@ -27,8 +27,9 @@ function Navegacion({ compacto = false, lateral = false, alNavegar }: {
     lateral?: boolean;
     alNavegar?: () => void;
 }) {
-    const { url, props } = usePage<{ demostracion?: boolean }>();
+    const { url, props } = usePage<{ demostracion?: boolean; usuarioCuenta?: { verificado: boolean } | null }>();
     const destinos: { href: string; etiqueta: string; icono: LucideIcon }[] = [inicio];
+    if (props.usuarioCuenta?.verificado) destinos.push({ href: '/empresas', etiqueta: 'Empresas', icono: Building2 });
     if (props.demostracion) destinos.push({ href: '/desarrollo/componentes', etiqueta: 'Sistema de diseño', icono: Blocks });
 
     return <nav aria-label="Navegación principal" className="grid gap-1.5">

@@ -11,7 +11,8 @@
         "types": "tsc --noEmit",
         "test:diseno": "node tests/browser/diseno.mjs",
         "test:portal": "node tests/browser/portal.mjs",
-        "test:cuenta": "node tests/browser/cuenta.mjs"
+        "test:cuenta": "node tests/browser/cuenta.mjs",
+        "test:empresas": "node tests/browser/empresas.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^2.0.0",

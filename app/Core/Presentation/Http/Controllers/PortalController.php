@@ -2,6 +2,7 @@
 
 namespace App\Core\Presentation\Http\Controllers;
 
+use App\Core\Empresas\Aplicacion\ContextoEmpresa;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,6 +32,9 @@ final class PortalController
             'pagina' => $pagina,
             'metadatos' => $metadatos,
             'autenticado' => $request->user() !== null,
+            'empresaActiva' => $pagina === 'dashboard'
+                ? app(ContextoEmpresa::class)->activa($request)?->empresa?->only('id', 'nombre')
+                : null,
         ])->withViewData('portalSeo', [
             ...$metadatos,
             'titulo' => $metadatos['titulo'].' · '.$portal['nombre'],

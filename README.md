@@ -71,7 +71,7 @@ Usa `npm run test:portal` con Nexora en ejecución para comprobar la navegación
 
 ## Cuentas y autenticación
 
-La portada permanece pública. Las cuentas se crean desde **Mi cuenta → Seguridad y sesiones** por un administrador con correo verificado y confirmación reciente de contraseña. El invitado recibe un enlace de un solo uso para definir su contraseña. Luego inicia sesión y verifica su correo. El administrador de esta etapa gestiona invitaciones de la instalación, mientras que las membresías por empresa siguen pendientes.
+La portada permanece pública. Las cuentas se crean desde **Mi cuenta → Seguridad y sesiones** por un administrador con correo verificado y confirmación reciente de contraseña. El invitado recibe un enlace de un solo uso para definir su contraseña. Luego inicia sesión y verifica su correo. El administrador de plataforma gestiona invitaciones de la instalación. Los administradores empresariales asignan a sus organizaciones las cuentas ya verificadas.
 
 Si el instalador se ejecutó en modo no interactivo, se omitió el asistente o el despliegue usa Compose, crea el primer administrador después de las migraciones:
 
@@ -86,6 +86,22 @@ Configura el transporte de correo antes de invitar usuarios o recuperar contrase
 Para gestionar y revocar sesiones, conserva `SESSION_DRIVER=database`. Cambiar la contraseña revoca las otras sesiones. Los códigos de recuperación del segundo factor se muestran en Seguridad y se deben conservar fuera del dispositivo principal. La fotografía de perfil se almacena en el disco privado de la instalación y se entrega solo a la cuenta titular.
 
 `npm run test:cuenta` prueba el acceso en Chromium con una cuenta verificada de un entorno descartable. Configura `NEXORA_PRUEBAS_CORREO` y `NEXORA_PRUEBAS_CLAVE` fuera del repositorio. La prueba abre dos sesiones, configura y desactiva el segundo factor y revoca una sesión. Usa las mismas variables de navegador y URL que la prueba del portal.
+
+## Núcleo multiempresa
+
+Desde **Dashboard → Empresas** selecciona una de tus membresías activas. El administrador de plataforma puede abrir **Incorporar empresa** y completar los seis pasos. Designa un administrador empresarial con cuenta verificada. El alta guarda la estructura y la configuración en una transacción. Los módulos elegidos y la retención documental son configuración inicial para los módulos correspondientes.
+
+En la organización, los administradores pueden registrar y actualizar sedes, plantas, departamentos, centros de costos y cargos, cargar el logotipo privado y asignar o revocar membresías. Cada empresa conserva al menos un administrador activo. Los integrantes pueden consultar la estructura. El CSV se genera en la cola y se descarga desde el mismo contexto. Usa **Actualizar lista** para comprobar su estado y mantén el trabajador activo si usas una cola asincrónica.
+
+Para cargar una empresa ficticia en una instalación local y asociarla a un administrador verificado, ejecuta:
+
+```sh
+php artisan nexora:empresa-demo
+```
+
+`php artisan db:seed --class=EmpresaAlimentariaSeeder` carga la empresa ficticia. `php artisan db:seed --class=OrganizacionAlimentariaSeeder` agrega cargos y centros de costos y prepara la empresa si aún hace falta. Los seeders dejan la asignación de membresías al operador.
+
+`npm run test:empresas` verifica el asistente, la selección y una exportación en un entorno descartable con el trabajador de cola en marcha. Usa una cuenta de plataforma verificada, configurada con las mismas variables de la prueba de cuenta.
 
 ## Sistema de diseño
 

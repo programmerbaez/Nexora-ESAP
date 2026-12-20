@@ -4,7 +4,7 @@ Nexora ERP es un monolito modular de Laravel 12. Se despliega como una sola apli
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `app/Core/` | Infraestructura transversal. Contiene el middleware Inertia y alojará el contexto de empresa cuando se implemente el acceso. |
+| `app/Core/` | Infraestructura transversal. Contiene el middleware Inertia, la identidad y el núcleo multiempresa. |
 | `app/Modules/` | Límites de los módulos empresariales. Cada directorio corresponde a un ámbito funcional. |
 | `routes/` | Entrada HTTP y comandos de Laravel. |
 | `database/migrations/` | Migraciones de infraestructura de Laravel para sesiones, caché y cola. |
@@ -22,9 +22,13 @@ Cada módulo es responsable de sus reglas, escrituras y transacciones. Para cola
 
 PostgreSQL es el motor de producción. SQLite cubre desarrollo, demostración y pruebas rápidas. Define los esquemas de forma portable y verifica con PostgreSQL las consultas, restricciones y operaciones que dependan del motor.
 
-El futuro aislamiento usará un esquema compartido con `empresa_id` obligatorio para datos empresariales. El servidor resolverá la empresa activa a partir de una membresía autenticada y verificada. Las operaciones sobre datos empresariales exigirán ese contexto y rechazarán el acceso si falta. Las claves de caché, rutas de archivos y cargas de trabajos de cola incluirán la empresa. Las restricciones de unicidad y las referencias entre registros deberán respetar el mismo límite. Antes de habilitar datos empresariales, agrega pruebas de acceso entre dos empresas vía HTTP, persistencia, colas y archivos según aplique.
+El núcleo usa un esquema compartido con `empresa_id` obligatorio. Cada ámbito empresarial debe resolverse desde una membresía activa del usuario autenticado. El servidor valida la selección en cada petición y exige que coincida con la empresa de la ruta. La política distingue al administrador de plataforma, al administrador empresarial y al integrante. La administración de plataforma autoriza la incorporación. El acceso posterior exige una membresía explícita.
 
-La base contiene tablas de infraestructura y de identidad. Las empresas, membresías y políticas empresariales se incorporarán antes de almacenar datos de negocio. `/up` mide la disponibilidad del proceso HTTP. La portada usa una sesión y sirve para comprobar el arranque con la base configurada.
+`app/Core/Empresas/Aplicacion/ContextoEmpresa.php` resuelve el contexto. Los catálogos consultan las relaciones de la empresa autorizada y aplican restricciones compuestas para que una planta no pueda depender de una sede ajena. Las relaciones siguen la estructura empresa → sede → planta → departamento → centros de costos y cargos. Los usuarios son identidades globales y las membresías definen sus roles por empresa.
+
+Los archivos empresariales se guardan bajo `empresas/{id}/` en el disco privado. Las exportaciones incluyen los identificadores de empresa, solicitante y solicitud. El trabajador vuelve a verificar la membresía al ejecutar. La descarga exige el mismo contexto y la cuenta solicitante. Los próximos procesos de negocio deberán conservar este alcance en las lecturas, escrituras, archivos, claves de caché y mensajes de cola.
+
+`/up` mide la disponibilidad del proceso HTTP. La portada usa una sesión y sirve para comprobar el arranque con la base configurada.
 
 ## Instalación y procesos
 

@@ -8,6 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // La demostración todavía no tiene catálogos ni datos empresariales.
+        // Los datos de demostración se cargan mediante seeders independientes.
     }
 }
